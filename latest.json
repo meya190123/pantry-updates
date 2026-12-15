@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "version": "1.3.2",
+  "minNative": 13000,
+  "bundleId": "pantry-1.3.2-5a6022f116ea",
+  "file": "pantry-1.3.2-5a6022f116ea.zip",
+  "checksum": "5a6022f116ea12d0bec47ffa4944079ad206fb3175d50f495a600f238f5487f7",
+  "signature": "UwTQwXUbU6sxgLx9TZ8hsbmFHkTUl+ssRBGPO9sIDF6RwrnDis3z+PwJim7f4uL1zwLHYIQTZ5R9kUbs/hl+W0kbVjgeropHpIN1eVCnitAmE8vp3HGEYjXzcq5VA4+ht6XkfCA/gINPq7qofCJ7y740esCvQnaH9dISn/U8Pb4Fi2PQ3PybHpJnsf7cM4op8B8h7K2eZy4YKxf5WvZ1Kh3955A9ycseB5Stwjm7buxOvu3N/BE/GaRHDXL+M7Trff9oHZgC4C6FjrrtB6fJ1A8RkAphHtcL5i9BvB3BAPUe6jmjc12/h4DMUBfNGx6OdZ0kTGRXd4KKWjJ2pYoReh8YFHN60pdToy5FhVmyVEDuIRh0V5PAIseEBViSfM3hJn9ASairyeOFoP8juhrqYb2CaNW9dzTMOLoTacZ33qNVdrvPs4L/6qWPwDe7RPQj3zXpDJQ2kVfShJkXXBcrX95AMKmv3OTFH4ca4RPlLe9Xy21W8Z8AwZo23JBxRGq+",
+  "notes": "v1.3.2: independent settings, sync interval and Wi-Fi, conflict protection, admin table, voice preparation and diagnostics"
+}
