@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "version": "1.3.2",
+  "version": "1.3.3",
   "minNative": 13000,
-  "bundleId": "pantry-1.3.2-5a6022f116ea",
-  "file": "pantry-1.3.2-5a6022f116ea.zip",
-  "checksum": "5a6022f116ea12d0bec47ffa4944079ad206fb3175d50f495a600f238f5487f7",
-  "signature": "UwTQwXUbU6sxgLx9TZ8hsbmFHkTUl+ssRBGPO9sIDF6RwrnDis3z+PwJim7f4uL1zwLHYIQTZ5R9kUbs/hl+W0kbVjgeropHpIN1eVCnitAmE8vp3HGEYjXzcq5VA4+ht6XkfCA/gINPq7qofCJ7y740esCvQnaH9dISn/U8Pb4Fi2PQ3PybHpJnsf7cM4op8B8h7K2eZy4YKxf5WvZ1Kh3955A9ycseB5Stwjm7buxOvu3N/BE/GaRHDXL+M7Trff9oHZgC4C6FjrrtB6fJ1A8RkAphHtcL5i9BvB3BAPUe6jmjc12/h4DMUBfNGx6OdZ0kTGRXd4KKWjJ2pYoReh8YFHN60pdToy5FhVmyVEDuIRh0V5PAIseEBViSfM3hJn9ASairyeOFoP8juhrqYb2CaNW9dzTMOLoTacZ33qNVdrvPs4L/6qWPwDe7RPQj3zXpDJQ2kVfShJkXXBcrX95AMKmv3OTFH4ca4RPlLe9Xy21W8Z8AwZo23JBxRGq+",
-  "notes": "v1.3.2: independent settings, sync interval and Wi-Fi, conflict protection, admin table, voice preparation and diagnostics"
+  "bundleId": "pantry-1.3.3-143805ae94b0",
+  "file": "pantry-1.3.3-143805ae94b0.zip",
+  "checksum": "143805ae94b0c02eeae9d1b5316ebca41a2ac6e3ac5d4de5994c0505acc60a0a",
+  "signature": "DtIIEsfEwrKbqyGbkIJXtXCQ9VU3foQPo9n+EB2659PylFirjlCtA1ayc3LxS2JD16y30BpCSzcHYEmEA0IhdPfD9TqlsgoHqoiMl/eMrq8Z+T+kWpUxRMaIepWSOZf8JPsb8IqfUDewUmn2CqL5H+L/jr1xlyce+b/I8tEsZJK5bpfx/JgYEwaImkYnOnHyqANTdOfXT54O0HWLZcyoSSuoOiD3mcRjyk6HlgQiP3EYVgV8q1NSlDFv+tF84o3+gyH3B8nT70Ga5qpAx7hPIigS3WajfhL2ofwLZPmbiwlqDnCx/01Fx81m5fUAIYTVkKhZTEVBE/klxgz1LtgHACUxAwUPcziDg5iucRiI0U4Xo5hEN+snX+FUFuFMVJcLAeZIjQMMucDZ3wCepjIKLQG6NEt1T0HNKt5qWPNx7GtWZaGWmqAbhcvF39OokXuD0nhAsATsxGSiQPHjTU2dLxASJFMhE4YDzbKPJ0IB2S1i27ue9bW+BToBcughiZY+",
+  "notes": "v1.3.3: Android back navigation (new APK), simplified member list, clean web address"
 }
