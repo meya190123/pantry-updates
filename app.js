@@ -210,5 +210,43 @@ $('backup').onclick=async()=>{let data=JSON.stringify(state,null,2),name=`우리
 $('clear').onclick=()=>{if(confirm('이 계정의 재료와 장보기 목록을 모두 삭제할까요? 다른 기기에도 반영됩니다. 먼저 백업을 권장합니다.')){state.items=[];state.shopping=[];commit('초기화했습니다.')}};$('sample').onclick=()=>{let examples=[['양파',4,'개'],['계란',8,'개'],['닭가슴살',3,'팩'],['진간장',3,'level'],['고춧가루',1,'level'],['마요네즈',2,'level'],['냉동만두',0,'팩']];for(let [n,q,u] of examples){if(state.items.some(i=>norm(i.name)===norm(n)))continue;let i=base(n);if(u==='level'){i.kind='level';i.level=q}else{i.kind='count';i.quantity=q;i.unit=u}state.items.push(i)}commit('예시 재료를 추가했습니다.')};
 let installEvent;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('install').hidden=false});$('install').onclick=async()=>{if(installEvent){await installEvent.prompt();installEvent=null;$('install').hidden=true}};window.addEventListener('appinstalled',()=>{$('install').hidden=true});render();
 window.PantryCloud.init({fresh,validate,get:()=>({state,corrections:[...learnedNames].slice(-500)}),set:next=>{state=validate(next.state);learnedNames=new Map(next.corrections.slice(-500));render();},clear:()=>{state=fresh();learnedNames.clear();$('search').value='';$('statusFilter').value='all';$('categoryFilter').value='all';$('placeFilter').value='all';tab('inventory');render();}}).catch(e=>{console.error(e);$('authMessage').textContent='로그인 화면 초기화 실패. 새로고침해 주세요.';});
+
+// Pantry v1.3.3: Android hardware back routing. Native code handles the IME first.
+(function(){
+  const stack=[], initial=new WeakMap();
+  function snapshot(d){
+    return JSON.stringify(Array.from(d.querySelectorAll('input:not([type=hidden]):not([type=button]):not([type=submit]),textarea,select')).map(el=>[el.id||el.name||'',el.type==='checkbox'||el.type==='radio'?el.checked:el.value]));
+  }
+  for(const d of document.querySelectorAll('dialog')){
+    const show=d.showModal;
+    d.showModal=function(...args){
+      const result=show.apply(this,args);
+      const i=stack.indexOf(this);if(i>=0)stack.splice(i,1);
+      stack.push(this);initial.set(this,snapshot(this));return result;
+    };
+  }
+  window.PantryBack=function(){
+    const open=Array.from(document.querySelectorAll('dialog[open]'));
+    const d=stack.slice().reverse().find(x=>x.open)||open[open.length-1];
+    if(d){
+      if(d.dataset.busy==='true'){toast('처리 중입니다. 완료 후 다시 시도하세요.');return 'handled';}
+      const activeVoice=d.id==='bulkDialog'&&!!voiceSession;
+      const preparing=d.id==='bulkDialog'&&speechState==='loading';
+      const recoveryCode=(d.id==='codeDialog'&&$('codeValue').textContent.trim())||(d.id==='adminActionDialog'&&$('adminCodeValue').textContent.trim());
+      const changed=initial.has(d)&&initial.get(d)!==snapshot(d);
+      let warning=activeVoice?'음성 입력을 취소하고 창을 닫을까요?':preparing?'음성 모델 준비를 취소하고 창을 닫을까요?':recoveryCode?'복구 코드를 다시 볼 수 없습니다. 코드를 보관했나요?':changed?'입력한 내용을 저장하지 않고 닫을까요?':'';
+      if(warning&&!window.confirm(warning))return 'handled';
+      // Existing bulkDialog close listener cancels capture and releases the worker.
+      d.close();return 'handled';
+    }
+    if(!$('authScreen').hidden){
+      if($('authTitle').textContent==='회원가입'){$('authSwitch').click();return 'handled';}
+      return 'exit';
+    }
+    if(!$('shopping').hidden||!$('settings').hidden){tab('inventory');return 'handled';}
+    return 'exit';
+  };
+})();
+
 window.__pantryReady=true;document.getElementById('startupNotice').hidden=true;
 try{if('serviceWorker' in navigator && location.protocol!=='file:' && !nativeApp)navigator.serviceWorker.register('./sw.js').catch(console.warn);}catch(e){console.warn(e)}
