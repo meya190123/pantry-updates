@@ -1,5 +1,5 @@
 (function(){'use strict';
-const BASE='https://meya190123.github.io/pantry-updates/', VERSION='1.4.0', NATIVE_MIN=13000;
+const BASE='https://meya190123.github.io/pantry-updates/', VERSION='1.4.1', NATIVE_MIN=13000;
 const $=id=>document.getElementById(id);
 const cap=window.Capacitor;
 if(!cap||!cap.isNativePlatform?.())return;

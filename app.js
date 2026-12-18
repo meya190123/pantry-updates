@@ -83,7 +83,53 @@ C('가공식품·완제품','냉동실','count','개','만두|냉동만두|치�
 C('가공식품·완제품','실온','count','개','즉석카레|즉석짜장|카레|짜장|레토르트|즉석국|라면스프|빵|식빵|모닝빵|바게트|크루아상|베이글|크래커|과자|비스킷|초콜릿|사탕');
 C('음료·주류','실온','count','개','생수|탄산수|콜라|제로콜라|사이다|탄산음료|주스|오렌지주스|사과주스|커피|캔커피|맥주|소주|와인');
 C('음료·주류','실온','level','개','원두|커피가루|인스턴트커피|홍차|녹차|보리차|차|얼그레이|루이보스');
-const basicNames='소금|설탕|후추|고춧가루|미원|다시다|참깨|식용유|올리브오일|참기름|들기름|식초|진간장|국간장|맛술|굴소스|고추장|된장|쌈장|마요네즈|케첩|물엿|육수코인|쌀|라면|밀가루|부침가루|달걀|우유|버터|양파|대파|마늘|감자|당근|배추김치|두부|캔참치'.split('|');
+// Common multi-cuisine additions not already in the reference map.
+C('채소·버섯','냉장실','count','개','풋고추|홍고추|꽈리고추');
+C('육류','냉동실','count','팩','돼지고기 등심|소고기 국거리');
+C('수산물','냉동실','count','팩','삼치|참치|조기|굴비');
+C('소스·오일','냉장실','level','개','두반장|춘장|마라소스|마라탕소스|스테이크소스|토마토페이스트|바질페스토|겨자|타르타르소스|참깨소스|불고기양념|갈비양념',true);
+C('소스·오일','실온','level','개','고추기름|청주|멥쌀식초',true);
+C('곡류·면류','실온','level','개','멥쌀|쌀국수|중국당면|건면',true);
+C('곡류·면류','냉장실','count','인분','라멘면|곤약면');
+C('곡류·면류','실온','count','개','짜장라면|즉석잡곡밥');
+C('통조림·건조식품','실온','count','개','캔햄|고추참치|토마토홀');
+C('육수·국물','실온','count','팩','우동육수|냉면육수|해물육수|닭육수');
+C('가공식품·완제품','냉동실','count','개','탕수육|냉동돈까스|냉동새우튀김');
+C('가공식품·완제품','실온','count','개','컵밥|즉석스프|즉석국밥');
+C('과일','냉장실','count','개','감|멜론');
+C('음료·주류','실온','count','개','막걸리|식혜');
+C('음료·주류','실온','level','개','커피믹스|말차|둥굴레차');
+/* The picker is a practical curated list, not a claim that every item has a measured
+   national purchase rank. Priority: frequently consumed foods (KHIDI 2023),
+   grocery/ready-meal household habits (KREI 2025), then versatile common cooking staples.
+   The reference map retains extended products and aliases for explicit search/input. */
+const commonNames=(
+ // Grains / noodles
+ '쌀|현미|찹쌀|흑미|잡곡|보리|귀리|오트밀|검은콩|병아리콩|팥|녹두|누룽지|라면|컵라면|짜장라면|비빔면|즉석밥|즉석죽|시리얼|그래놀라|스파게티|펜네|푸실리|마카로니|소면|당면|넓적당면|메밀면|쌀국수면|라이스페이퍼|칼국수|수제비|우동면|쫄면|냉면|중화면|떡국떡|떡볶이떡|또띠아|냉동밥|냉동볶음밥|'+
+ // Meat / fish
+ '돼지고기|삼겹살|목살|앞다리살|뒷다리살|돼지갈비|다진 돼지고기|소고기|소고기 국거리|다진 소고기|등심|안심|차돌박이|우삼겹|불고기|양지|소갈비|닭고기|닭가슴살|닭다리살|닭날개|닭안심|오리고기|'+
+ '고등어|삼치|연어|갈치|참치|꽁치|가자미|조기|명태|동태|대구|새우|탈각새우|오징어|낙지|주꾸미|문어|바지락|홍합|전복|굴|꽃게|해물모둠|명란|'+
+ // Produce
+ '양파|대파|쪽파|마늘|다진마늘|감자|고구마|당근|무|양배추|배추|알배추|상추|양상추|깻잎|오이|애호박|단호박|가지|콩나물|숙주|시금치|부추|미나리|풋고추|청양고추|홍고추|꽈리고추|파프리카|피망|브로콜리|토마토|방울토마토|팽이버섯|새송이버섯|느타리버섯|표고버섯|양송이버섯|목이버섯|생강|청경채|쑥갓|셀러리|아스파라거스|연근|우엉|고사리|도라지|옥수수|냉동채소|'+
+ '사과|배|바나나|귤|오렌지|딸기|포도|복숭아|수박|참외|키위|망고|블루베리|아보카도|레몬|파인애플|자두|감|멜론|'+
+ // Eggs / dairy
+ '달걀|메추리알|우유|멸균우유|두유|요거트|요구르트|그릭요거트|버터|슬라이스치즈|체다치즈|모짜렐라치즈|크림치즈|파마산치즈|생크림|'+
+ // Seasoning / sauces
+ '소금|천일염|맛소금|설탕|후추|고춧가루|미원|다시다|참깨|들깨가루|알룰로스(가루형)|카레가루|파슬리|바질|오레가노|시나몬|월계수잎|'+
+ '식용유|콩기름|카놀라유|올리브유|참기름|들기름|식초|사과식초|발사믹식초|국간장|진간장|양조간장|맛술|청주|물엿|올리고당|알룰로스(액상형)|꿀|메이플시럽|참치액|멸치액젓|까나리액젓|굴소스|고추장|된장|미소된장|쌈장|초고추장|마요네즈|케첩|머스타드|쯔유|데리야끼소스|돈가스소스|바베큐소스|스위트칠리소스|스리라차|와사비|참깨드레싱|오리엔탈드레싱|샐러드드레싱|땅콩버터|비빔장|레몬즙|핫소스|토마토소스|크림소스|로제소스|딸기잼|매실청|유자청|고추기름|두반장|춘장|마라소스|피시소스|토마토페이스트|겨자|연두|'+
+ // Powder / baking, broth
+ '밀가루|박력분|중력분|강력분|부침가루|튀김가루|감자전분|옥수수전분|찹쌀가루|빵가루|베이킹파우더|베이킹소다|코코아가루|핫케이크가루|미숫가루|'+
+ '육수코인|치킨스톡|다시팩|사골육수|멸치육수|다시마육수|우동육수|냉면육수|가쓰오부시|'+
+ // Shelf stable / prepared
+ '캔참치|스팸|콘옥수수|골뱅이캔|고등어통조림|꽁치통조림|토마토캔|김|김가루|김자반|미역|다시마|멸치|건새우|황태|북어|진미채|아몬드|호두|견과류|'+
+ '두부|연두부|순두부|어묵|맛살|낫또|햄|소시지|베이컨|유부|훈제오리|배추김치|깍두기|열무김치|단무지|피클|올리브|장아찌|새우젓|오징어젓갈|명란젓|만두|치킨너겟|동그랑땡|돈가스|떡갈비|함박스테이크|핫도그|감자튀김|냉동피자|냉동치킨|밀키트|즉석카레|즉석짜장|즉석국|컵밥|식빵|모닝빵|바게트|베이글|과자|초콜릿|아이스크림|'+
+ '생수|탄산수|콜라|제로콜라|사이다|주스|커피|원두|커피믹스|홍차|녹차|보리차|맥주|소주|와인|식혜'
+).split('|');
+const commonRank=new Map(commonNames.map((name,index)=>[norm(name),index]));
+const pickerSynonyms=[['달걀','계란'],['올리브유','올리브오일'],['캔참치','참치캔'],['육수코인','코인육수'],['돈가스','돈까스'],['돈가스소스','돈까스소스'],['주꾸미','쭈꾸미'],['셀러리','샐러리'],['소고기','쇠고기'],['쌀','백미','멥쌀'],['다진마늘','간마늘'],['스파게티','파스타'],['스팸','캔햄','런천미트'],['미소된장','미소'],['머스타드','머스터드']].map(g=>g.map(norm));
+function pickerSearchTerms(q){const g=pickerSynonyms.find(g=>g.includes(q));return g?[...new Set([q,...g])]:[q]}
+
+const basicNames='쌀|라면|즉석밥|소금|설탕|후추|고춧가루|참깨|다시다|식용유|참기름|들기름|올리브유|식초|진간장|국간장|맛술|물엿|고추장|된장|쌈장|굴소스|마요네즈|케첩|육수코인|밀가루|부침가루|달걀|우유|버터|양파|대파|마늘|감자|당근|무|애호박|오이|두부|배추김치|김|캔참치'.split('|');
 const aliasNames=new Map(Object.entries({'애플사이다비기너':'애플 사이다 비니거','애플사이다비니거':'애플 사이다 비니거','담시다':'다시다','고추가루':'고춧가루','굴소쓰':'굴소스','굴쏘스':'굴소스','삼겹쌀':'삼겹살','마요내즈':'마요네즈','마요네쓰':'마요네즈','팽이벗섯':'팽이버섯','개란':'계란','게란':'계란','진강장':'진간장','간쟝':'간장','참기룸':'참기름','들기룸':'들기름','치킨스탁':'치킨스톡','치킨스턱':'치킨스톡','케찹':'케첩','간 마늘':'간마늘','돈까스':'돈가스','삼겹':'삼겹살'}).map(([a,b])=>[norm(a),b]));
 let learnedNames=new Map();
 function suggestedName(name){const n=norm(name);return learnedNames.get(n)||aliasNames.get(n)||''}
@@ -149,7 +195,7 @@ function openEdit(i=null){
  let x=i||base('');$('editId').value=i?i.id:'';$('editTitle').textContent=i?'재료 수정':'재료 추가';$('name').value=x.name;$('category').innerHTML=options(state.categories);$('place').innerHTML=options(state.places);
  for(let k of ['category','place','kind','quantity','unit','level','spare','expiry','opened','memo','threshold'])$(k).value=x[k];
  $('staple').checked=x.staple;$('editExtra').open=false;$('name').dataset.previous=x.name;
- $('ingredientNames').innerHTML=[...new Set([...catalog.values()].map(e=>e.name).concat(state.items.map(i=>i.name)))].map(n=>`<option value="${esc(n)}"></option>`).join('');
+ $('ingredientNames').innerHTML=[...new Set(commonNames.concat(state.items.map(i=>i.name),[...catalog.values()].map(e=>e.name)))].map(n=>`<option value="${esc(n)}"></option>`).join('');
  $('editHint').textContent='';let prev=$('deleteItem');if(prev)prev.remove();
  if(i){let b=document.createElement('button');b.type='button';b.id='deleteItem';b.className='danger';b.textContent='재료 삭제';b.onclick=()=>{if(confirm(`${i.name}을 삭제할까요?`)){const prior=state;state={...state,items:state.items.filter(x=>x.id!==i.id),shopping:state.shopping.map(s=>s.itemId===i.id?{...s,itemId:null}:s)};if(!save()){state=prior;return}$('editDialog').close();render();toast('삭제했습니다.')}};$('editForm').append(b)}
  updateKind();$('editDialog').showModal();
@@ -242,19 +288,29 @@ $('saveBulk').onclick=()=>{
 // Searchable catalog; selections persist while searching/filtering, and no inventory changes until review save.
 let catalogSelected=new Set();
 function catalogVisible(){
- const q=norm($('catalogSearch').value),cat=$('catalogCategory').value,only=$('catalogOnly').checked;
- return [...catalog.values()].filter(e=>(!only||catalogSelected.has(norm(e.name)))&&(cat==='all'||e.category===cat)&&(!q||norm(e.name).includes(q)));
+ const q=norm($('catalogSearch').value),cat=$('catalogCategory').value,only=$('catalogOnly').checked,terms=pickerSearchTerms(q);
+ return [...catalog.values()].filter(e=>{
+  const k=norm(e.name),selected=catalogSelected.has(k);
+  if(cat!=='all'&&e.category!==cat)return false;
+  if(only&&!selected)return false;
+  if(q)return terms.some(term=>k.includes(term));
+  return selected||commonRank.has(k);
+ }).sort((a,b)=>{
+  const x=norm(a.name),y=norm(b.name);
+  if(q){const rank=k=>k===q?0:terms.includes(k)?1:k.startsWith(q)?2:3;const d=rank(x)-rank(y);if(d)return d;}
+  return (commonRank.get(x)??100000)-(commonRank.get(y)??100000)||a.name.localeCompare(b.name,'ko');
+ });
 }
 function catalogCount(){const n=catalogSelected.size;$('catalogCount').textContent=`${n}개 선택`;$('catalogReview').disabled=!n;$('catalogReview').textContent=`${n}개 확인하기`;}
 function renderCatalog(){
- const visible=catalogVisible();$('catalogItems').innerHTML=visible.length?cats.map(c=>{const list=visible.filter(e=>e.category===c);if(!list.length)return '';return `<section class="catalog-section"><h3>${esc(c)}</h3><div class="catalog-grid">${list.map(e=>`<label class="catalog-card"><input type="checkbox" data-entry="${esc(norm(e.name))}" ${catalogSelected.has(norm(e.name))?'checked':''}><span><strong>${esc(e.name)}</strong><small>${esc(e.place)} · ${e.kind==='level'?'잔량':esc(e.unit)}</small></span></label>`).join('')}</div></section>`}).join(''):'<p class="muted">표시할 재료가 없습니다.</p>';catalogCount();
+ const visible=catalogVisible();$('catalogItems').innerHTML=visible.length?cats.map(c=>{const list=visible.filter(e=>e.category===c);if(!list.length)return '';return `<section class="catalog-section"><h3>${esc(c)}</h3><div class="catalog-grid">${list.map(e=>`<label class="catalog-card"><input type="checkbox" data-entry="${esc(norm(e.name))}" ${catalogSelected.has(norm(e.name))?'checked':''}><span><strong>${esc(e.name)}</strong></span></label>`).join('')}</div></section>`}).join(''):'<p class="muted">표시할 재료가 없습니다.</p>';catalogCount();
 }
 function openCatalog(preset=false){
  catalogSelected=new Set(preset?basicNames.map(norm).filter(n=>catalog.has(n)&&!state.items.some(i=>norm(i.name)===n)):[]);
- $('catalogTitle').textContent=preset?'기본 식재료 선택':'식재료 도서관';$('catalogSearch').value='';$('catalogCategory').innerHTML=options(cats,true,'전체 분류');$('catalogOnly').checked=preset;renderCatalog();$('catalogDialog').showModal();
+ $('catalogTitle').textContent=preset?'기본 재료 선택':'식재료 선택';$('catalogSearch').value='';$('catalogCategory').innerHTML=options(cats,true,'전체 분류');$('catalogOnly').checked=preset;renderCatalog();$('catalogDialog').showModal();
 }
 $('startPreset').onclick=()=>openCatalog(true);$('startManual').onclick=()=>openBulk();$('catalogOpen').onclick=()=>openCatalog(false);
-$('bulkCatalog').onclick=()=>{if($('bulkText').value.trim()&&!confirm('입력한 내용을 지우고 도서관을 열까요?'))return;$('bulkDialog').close();openCatalog(false);};
+$('bulkCatalog').onclick=()=>{if($('bulkText').value.trim()&&!confirm('입력한 내용을 지우고 재료 선택 화면을 열까요?'))return;$('bulkDialog').close();openCatalog(false);};
 $('catalogSearch').oninput=()=>{if($('catalogSearch').value.trim())$('catalogOnly').checked=false;renderCatalog();};$('catalogCategory').onchange=renderCatalog;$('catalogOnly').onchange=renderCatalog;
 $('catalogItems').onchange=e=>{const key=e.target.dataset.entry;if(!key)return;if(e.target.checked)catalogSelected.add(key);else catalogSelected.delete(key);catalogCount();if($('catalogOnly').checked)renderCatalog()};
 $('catalogAll').onclick=()=>{for(const e of catalogVisible())catalogSelected.add(norm(e.name));renderCatalog()};
@@ -270,7 +326,7 @@ $('clear').onclick=()=>{if(confirm('이 계정의 재료와 장보기 목록을 
 let installEvent;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('install').hidden=false});$('install').onclick=async()=>{if(installEvent){await installEvent.prompt();installEvent=null;$('install').hidden=true}};window.addEventListener('appinstalled',()=>{$('install').hidden=true});render();
 window.PantryCloud.init({fresh,validate,get:()=>({state,corrections:[...learnedNames].slice(-500)}),set:next=>{state=validate(next.state);learnedNames=new Map(next.corrections.slice(-500));render();},clear:()=>{state=fresh();learnedNames.clear();$('search').value='';$('statusFilter').value='all';$('categoryFilter').value='all';$('placeFilter').value='all';tab('inventory');render();}}).catch(e=>{console.error(e);$('authMessage').textContent='로그인 화면 초기화 실패. 새로고침해 주세요.';});
 
-// Pantry v1.4.0: Android hardware back routing. Native code handles the IME first.
+// Pantry v1.4.1: Android hardware back routing. Native code handles the IME first.
 (function(){
   const stack=[], initial=new WeakMap();
   function snapshot(d){

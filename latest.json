@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "version": "1.4.0",
+  "version": "1.4.1",
   "minNative": 13000,
-  "bundleId": "pantry-1.4.0-f5f7cfd6c10a",
-  "file": "pantry-1.4.0-f5f7cfd6c10a.zip",
-  "checksum": "f5f7cfd6c10af72f0e0aa01a111f5835b7c9af34e130c8c4b3b7df762c44879f",
-  "signature": "lCMNmX9aFEuPGKwUs6XnDjjw/mzU8vQdjJQOe2odiVqiyR/BPCT2udhEP4Pbh933+4ytN9KMlY2R2MlIs5/T8Nk3Bkq8ezI9sscvHzvqe1iFlvsN/kE99lJq4n7cBZ5ygZoEFLTF3j+jsAAMi0jBGnERXAE5adEwQJANSZIYMEMXmYuGz918P5BgLs/AxpnBTitsvNBTVQdnvkWqP1jvyElnpn16PMPft11xGsKFn6+ODqR2HRk1cbpvuk8ofc62iRKaU4I60XCbQDx3UeEP0nFa8b1iTVoO+avcvZ+J02b4qJYayJSfWwT5+iUBpQ3+2H4bFBTtmDQGis60TsVFJagZ8Ntam5s2nY1pdsktYOVNq+xR9Ay5Iv4AS33lOESCnR0GCIpgy4zJUzA/sMFdNZfnSBl9gsEEsUXilC4Cic1eZzN1J5ZcFP8zcKWihxHut+jUu6K7XpTdnHHwH6qQdUahJHf1epVkM9fpDU1tN5p2DC0ypYEgel1Vah6MMB99",
-  "notes": "v1.4.0: ingredient library, simpler bulk registration, quantity/weight, hourly sync, new web address"
+  "bundleId": "pantry-1.4.1-465dbc80d28f",
+  "file": "pantry-1.4.1-465dbc80d28f.zip",
+  "checksum": "465dbc80d28fc8db0b66508e9b1ebeba422fe15186fb2159c614de0b85c1daa6",
+  "signature": "GLzu8GP28ftfXjL55FkL1rUa7NMRUT+31V9090unFL8luKEF4khCiJDajlnql1AHL02QuDvQtCPpp63MTV0SToMrvLRSeIu9sUnud+PnSFHnSIAruQheOWxg7Hm4lzga/xA3yePc3VoDC8sKrIyV7II//Wjad0vj423UKET3NUHdxUbnoibv5RFZkNRsar0Uwx9fE+j/P0LRnJo/1sH099dZYMw2OG4boO4uTmkK/X5s1Sbiduwjn70kaHy6Oz0288nQyGyr6A/iaV5RFhbcz+SN6sJApYAsBvn/x07vdDugw4MXQHCZqzv4BwmuWypLE8N2aHbhnu3YUOSiqrFXnpcdTcsYRwYtWcS5EGPRXCvhTgwByJO+qXDq5LYnPOg3OM1oemnWS4AcebRc0YihMaCMTmTfhXerMqB5UUiBecht3d1DzG2qs7s5l4F8zUk7vzS2W8wmcWMQwOV6dFfO764XsQ/qy6oG10rs+5BLJxaRR9imQxW+PQXaVUdcBSPV",
+  "notes": "v1.4.1: compact ingredient picker, common Korean household foods, improved starter preset"
 }
