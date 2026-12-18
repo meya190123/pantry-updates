@@ -75,3 +75,33 @@ dialog{max-height:calc(var(--visible-height,100dvh) - 26px);overscroll-behavior:
 
 /* v1.3.3: member list without inventory counts */
 #adminDialog .admin-table td:nth-child(2){white-space:nowrap} #adminDialog .admin-table th:last-child{min-width:230px}
+
+/* v1.4.0: compact entry, ingredient library, and review flow. */
+.catalog-launch{display:block;width:100%;margin:0 0 12px;min-height:44px;font-weight:650;background:var(--surface)}
+.start-panel h3{margin:0 0 5px}.start-panel p{margin:4px 0 12px}.start-panel .two button{width:100%;min-height:46px}
+.mode-label{margin:10px 0 5px;font-weight:600;font-size:.94rem}
+.mode-buttons{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:5px 0 12px}
+.mode-buttons button{width:100%;min-height:44px;background:var(--surface);border:1px solid var(--line);font-weight:650}
+.mode-buttons button[aria-pressed="true"]{background:var(--green);color:var(--on-primary);border-color:var(--green)}
+.edit-hint:empty{display:none}.edit-hint{margin:0 0 10px}
+.extra-fields{margin:12px 0;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.extra-fields summary{cursor:pointer;font-weight:600;min-height:28px;line-height:28px}
+#bulkDialog,#catalogDialog{width:min(calc(100% - 24px),940px);overflow-y:auto;padding-bottom:0;scroll-padding-bottom:90px}
+#bulkText{width:100%;min-height:110px;resize:vertical}
+.bulk-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
+.bulk-tools button{min-height:40px;font-size:.88rem}.bulk-tools .check{margin:0;flex:1;min-width:140px}
+.bulk-row{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0;min-width:0;overflow-wrap:anywhere;background:var(--surface)}
+.bulk-row-head{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}.bulk-row-head .check{min-width:0;flex:1;margin:0;align-items:flex-start}.bulk-row-head strong{overflow-wrap:anywhere}
+.bulk-row .meta{margin:4px 0 4px 25px}.bulk-existing{color:var(--muted);font-size:.76rem;white-space:nowrap}
+.bulk-row details{margin:4px 0 0;border-top:1px solid var(--line);padding-top:6px}.bulk-row summary{cursor:pointer;font-size:.9rem;min-height:32px;line-height:32px}
+.bulk-row label{min-width:0}.bulk-row input:not([type=checkbox]):not([type=range]),.bulk-row select{min-width:0;width:100%}
+.bulk-row .bulk-suggestion{font-size:.8rem;min-height:32px;margin:3px 0 3px 25px;max-width:calc(100% - 25px)}
+#review{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start;padding-bottom:8px}
+.bulk-footer{position:sticky;bottom:0;z-index:3;background:var(--surface);padding:10px 0 max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bulk-footer button{min-height:44px;min-width:136px}
+.catalog-section h3{font-size:1rem;margin:16px 0 6px}.catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.catalog-card{display:flex;align-items:center;gap:8px;min-height:54px;border:1px solid var(--line);border-radius:10px;padding:8px;margin:0;cursor:pointer;overflow-wrap:anywhere}
+.catalog-card input{flex:0 0 auto}.catalog-card span{min-width:0;display:flex;flex-direction:column;gap:2px}.catalog-card small{font-size:.77rem;color:var(--muted)}
+.catalog-card:has(input:checked){background:var(--tint)}
+@media(max-width:650px){#review{grid-template-columns:minmax(0,1fr)}.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bulk-footer button{min-width:112px}.bulk-tools button{font-size:.8rem}.start-panel .two{grid-template-columns:1fr}}
+@media(orientation:landscape) and (max-height:540px){.bulk-footer{padding:5px 0}.bulk-footer button{min-height:38px}.catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.bulk-quantity{margin:4px 0;grid-template-columns:1fr 1fr}.bulk-quantity label{margin:0;font-size:.79rem}.bulk-quantity input{min-height:38px;margin-top:3px;padding:6px 9px}.bulk-levelhead{display:flex;justify-content:space-between;align-items:center;font-size:.84rem;margin:3px 0 0}.bulk-row [data-lv]{display:block;width:100%;height:29px;margin:0;accent-color:var(--green)}.bulk-row details[open]{padding-bottom:2px}

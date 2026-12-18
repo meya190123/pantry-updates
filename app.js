@@ -24,7 +24,7 @@ const expiry=i=>i.expiry&&i.expiry<=(()=>{let d=new Date();d.setDate(d.getDate()
 const amount=i=>i.kind==='level'?levels[i.level]+(i.spare?` / 여분 ${i.spare}개`:''):`${i.quantity}${i.unit}`;
 function options(arr,all=false,label='전체'){return (all?`<option value="all">${label}</option>`:'')+arr.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}
 function refreshSelect(el,arr,all,label){let v=el.value;el.innerHTML=options(arr,all,label);if([...el.options].some(o=>o.value===v))el.value=v;}
-function render(){for(let [x,arr,l] of [['categoryFilter',state.categories,'전체 분류'],['placeFilter',state.places,'전체 장소'],['outCategory',state.categories,'전체 분류'],['outPlace',state.places,'전체 장소']])refreshSelect($(x),arr,true,l);renderInventory();renderShop();renderLists();}
+function render(){$('startPanel').hidden=!!state.items.length;for(let [x,arr,l] of [['categoryFilter',state.categories,'전체 분류'],['placeFilter',state.places,'전체 장소'],['outCategory',state.categories,'전체 분류'],['outPlace',state.places,'전체 장소']])refreshSelect($(x),arr,true,l);renderInventory();renderShop();renderLists();}
 let groupPrefs=new Map(), filteredPrefs=new Map(), filterSignature="", filteringGroups=false;
 try{groupPrefs=new Map(JSON.parse(localStorage.getItem('my-pantry-groups-v1')||'[]'))}catch{}
 function rememberGroups(){try{localStorage.setItem('my-pantry-groups-v1',JSON.stringify([...groupPrefs]))}catch{}}
@@ -42,176 +42,235 @@ $('items').addEventListener('change',e=>{if(e.target.matches('[data-level]'))ren
 $('expandAll').onclick=()=>{document.querySelectorAll('.category-group').forEach(d=>{d.open=true;(filteringGroups?filteredPrefs:groupPrefs).set(d.dataset.category,true)});rememberGroups()};
 $('collapseAll').onclick=()=>{document.querySelectorAll('.category-group').forEach(d=>{d.open=false;(filteringGroups?filteredPrefs:groupPrefs).set(d.dataset.category,false)});rememberGroups()};
 $('items').addEventListener('click',e=>{let summary=e.target.closest('summary');if(!summary)return;let d=summary.parentElement;(filteringGroups?filteredPrefs:groupPrefs).set(d.dataset.category,!d.open);rememberGroups()});
-$('items').onclick=e=>{let b=e.target.closest('button'),row=e.target.closest('[data-id]');if(!b||!row)return;let i=state.items.find(i=>i.id===row.dataset.id);if(b.hasAttribute('data-edit'))openEdit(i);else if(b.hasAttribute('data-shop'))addShop(i.name,i.id);else if(b.dataset.delta){let step=i.kind==='weight'?(i.unit==='kg'?.1:i.unit==='g'?100:1):1;i.quantity=Math.max(0,Math.round((i.quantity+step*+b.dataset.delta)*1000)/1000);commit()}};
-function guess(name){let n=norm(name), sets=[['육류','돼지 소고기 쇠고기 삼겹 목살 닭 가슴살 불고기 차돌 우삼겹 소고기 등심 안심 베이컨'],['수산물','고등어 연어 생선 새우 오징어 조개 멸치 게 문어 명태 참치회'],['채소·버섯','양파 대파 쪽파 파프리카 감자 고구마 당근 양배추 배추 상추 고추 오이 버섯 마늘 애호박 호박 콩나물 숙주 브로콜리 토마토 무 깻잎 시금치 청경채'],['과일','사과 바나나 아보카도 딸기 포도 복숭아 수박 참외 귤 오렌지 레몬 키위 망고 블루베리 배'],['유제품·달걀','계란 달걀 우유 버터 치즈 요거트 생크림'],['소스·오일','간장 굴소스 마요네즈 케첩 소스 식용유 올리브유 참기름 들기름 식초 된장 고추장 쌈장 잼'],['조미료·향신료','설탕 소금 후추 고춧가루 다시다 미원 조미료 향신료 올리고당 물엿'],['곡류·면류','쌀 파스타 소면 당면 라면 국수 현미 오트밀 면'],['가루·베이킹','밀가루 부침가루 튀김가루 전분 베이킹 파우더'],['통조림·건조식품','참치캔 통조림 미역 김 다시마 건새우 스팸 캔'],['가공식품·완제품','만두 밀키트 닭발 냉동피자 햄 소시지 떡볶이'],['육수·국물','육수 치킨스톡 사골'],['음료·주류','주스 커피 와인 맥주 소주 음료']];let c=sets.flatMap(([c,words])=>words.split(' ').filter(w=>n===w||w.length>1&&n.includes(w)).map(w=>({c,w}))).sort((a,b)=>b.w.length-a.w.length)[0]?.c||'기타';const exactGroups=[['채소·버섯','두릅 쑥갓 숙주나물 양송이버섯 만가닥버섯 목이버섯 셀러리 로메인 루꼴라 케일 연근 우엉 미나리 비트 고사리 도라지 더덕 죽순'],['조미료·향신료','알룰로스 스테비아 액상과당 유자청 레몬청 매실청 자몽청 생강청 들깨가루 콩가루 깨 참깨 허브솔트 맛소금 천일염 꽃소금'],['소스·오일','쯔유 폰즈 연두 타바스코 핫소스 피쉬소스 피시소스 발사믹크림 발사믹식초 허니머스타드 홀그레인머스타드 머스타드 액젓 참치액 맛술 미림 땅콩버터'],['육수·국물','다시팩 코인육수'],['유제품·달걀','메추리알 두유 연유 요구르트 사워크림 휘핑크림 그릭요거트'],['가공식품·완제품','두부 연두부 순두부 어묵 맛살 유부 김치 낫또 즉석밥 햇반 누룽지 동그랑땡 돈가스 치킨너겟 떡갈비 피클 올리브'],['수산물','굴 낙지 주꾸미 쭈꾸미 관자 홍합 가리비 대구 동태 코다리 황태 북어 명란 날치알 전복 바지락'],['곡류·면류','쌀국수 푸실리 펜네 마카로니 칼국수 쫄면 냉면 수제비 라이스페이퍼 또띠아 귀리 잡곡'],['과일','라임 유자 한라봉 천혜향 자두 무화과 석류 체리 자몽 파인애플'],['가루·베이킹','박력분 중력분 강력분 베이킹소다'],['음료·주류','홍차 녹차 보리차 생수 탄산수 콜라 사이다']];c=exactGroups.find(([g,words])=>words.split(' ').includes(n))?.[0]||c;let p=['육류','수산물','가공식품·완제품'].includes(c)?'냉동실':['채소·버섯','과일','유제품·달걀'].includes(c)?'냉장실':'실온';if(/양파|감자|고구마|바나나/.test(n))p='실온';if(/냉동/.test(n))p='냉동실';if(/냉장/.test(n))p='냉장실';let k=['소스·오일','조미료·향신료','가루·베이킹'].includes(c)?'level':'count';return {category:state.categories.includes(c)?c:state.categories[0],place:state.places.includes(p)?p:state.places[0],kind:k};}
-function base(name){let g=guess(name);return {id:id(),name,...g,quantity:1,unit:'개',level:4,spare:0,expiry:'',opened:'',memo:'',staple:true,threshold:1}}
-function openEdit(i=null){let x=i||base('');$('editId').value=i?i.id:'';$('editTitle').textContent=i?'재료 수정':'재료 추가';$('name').value=x.name;$('category').innerHTML=options(state.categories);$('place').innerHTML=options(state.places);for(let k of ['category','place','kind','quantity','unit','level','spare','expiry','opened','memo','threshold'])$(k).value=x[k];$('staple').checked=x.staple;let prev=$('deleteItem');if(prev)prev.remove();if(i){let b=document.createElement('button');b.type='button';b.id='deleteItem';b.className='danger';b.textContent='재료 삭제';b.onclick=()=>{if(confirm(`${i.name}을 삭제할까요?`)){state.items=state.items.filter(x=>x.id!==i.id);state.shopping.forEach(s=>{if(s.itemId===i.id)s.itemId=null});$('editDialog').close();commit('삭제했어요.')}};$('editForm').append(b)}updateKind();$('editDialog').showModal();}
-function updateKind(){let k=$('kind').value;$('quantityFields').hidden=k==='level';$('levelFields').hidden=k!=='level';$('thresholdField').hidden=k==='level';$('levelText').textContent=levels[+$('level').value];}
-$('add').onclick=()=>openEdit();$('kind').onchange=()=>{if($('kind').value==='weight'&&!['g','kg'].includes($('unit').value))$('unit').value='g';if($('kind').value==='count'&&['g','kg'].includes($('unit').value))$('unit').value='개';updateKind()};$('level').oninput=updateKind;
-$('name').onchange=()=>{if(!$('editId').value){let g=guess($('name').value);for(let k of ['category','place','kind'])$(k).value=g[k];updateKind()}};
-$('editForm').onsubmit=e=>{e.preventDefault();let old=state.items.find(i=>i.id===$('editId').value),x={id:old?.id||id(),name:$('name').value.trim(),category:$('category').value,place:$('place').value,kind:$('kind').value,quantity:num($('quantity').value),unit:$('unit').value.trim()||'개',level:+$('level').value,spare:Math.floor(num($('spare').value)),expiry:$('expiry').value,opened:$('opened').value,memo:$('memo').value.trim(),staple:$('staple').checked,threshold:num($('threshold').value)};if(!x.name)return;let duplicate=state.items.find(i=>i.id!==x.id&&norm(i.name)===norm(x.name)&&i.place===x.place);if(duplicate&&!confirm('같은 이름과 장소의 재료가 있습니다. 별도 항목으로 저장할까요?'))return;if(old){state.items=state.items.map(i=>i.id===x.id?x:i);state.shopping.forEach(s=>{if(s.itemId===x.id)s.name=x.name})}else state.items.push(x);$('editDialog').close();commit('저장했습니다.')};
-document.addEventListener('click',e=>{let b=e.target.closest('[data-close]');if(b)$(b.dataset.close).close()});
+$('items').onclick=e=>{let b=e.target.closest('button'),row=e.target.closest('[data-id]');if(!b||!row)return;let i=state.items.find(i=>i.id===row.dataset.id);if(b.hasAttribute('data-edit'))openEdit(i);else if(b.hasAttribute('data-shop'))addShop(i.name,i.id);else if(b.dataset.delta){let step=['kg','L'].includes(i.unit)?.1:['g','ml'].includes(i.unit)?100:1;i.quantity=Math.max(0,Math.round((i.quantity+step*+b.dataset.delta)*1000)/1000);commit()}};
+// Local ingredient reference library. No network lookup or account inventory is created by browsing it.
+const catalog=new Map();
+function addCatalog(category,place,kind,unit,names,staple=false){
+ for(const name of names.split('|').map(x=>x.trim()).filter(Boolean)){
+  const entry={name,category,place,kind,unit,staple};catalog.set(norm(name),entry);
+ }
+}
+const C=addCatalog;
+C('조미료·향신료','실온','level','개','소금|천일염|꽃소금|맛소금|굵은소금|허브솔트|설탕|흑설탕|황설탕|후추|통후추|흑후추|백후추|고춧가루|고운 고춧가루|굵은 고춧가루|미원|다시다|소고기다시다|멸치다시다|참깨|깨|볶은깨|통깨|들깨가루|알룰로스|알룰로스(가루형)|스테비아|카레가루|강황가루|파슬리|바질|오레가노|로즈마리|타임|월계수잎|시나몬|큐민|케이준|마늘가루|양파가루|파프리카가루|산초|팔각|정향|감자탕 양념|시즈닝',true);
+C('소스·오일','실온','level','개','식용유|콩기름|카놀라유|올리브오일|올리브유|엑스트라버진 올리브오일|포도씨유|해바라기유|현미유|아보카도오일|참기름|식초|현미식초|사과식초|양조식초|애플 사이다 비니거|발사믹|발사믹식초|간장|국간장|진간장|양조간장|튀김용간장|맛술|미림|물엿|올리고당|알룰로스(액상형)|꿀|메이플시럽|조청|참치액|멸치액젓|까나리액젓|피시소스|라유',true);
+C('소스·오일','냉장실','level','개','들기름|굴소스|고추장|된장|미소된장|쌈장|초고추장|마요네즈|케첩|머스타드|홀그레인머스타드|허니머스타드|쯔유|국시장국|데리야끼소스|돈가스소스|돈까스소스|바베큐소스|스위트칠리소스|칠리소스|스리라차|스리라차마요|불닭마요|치폴레소스|알리올리|와사비|와사비고추장소스|양념치킨소스|양파절임소스|흑임자드레싱|큐피 참깨드레싱|참깨드레싱|오리엔탈드레싱|발사믹드레싱|샐러드드레싱|땅콩버터|쫄면장|비빔장|레몬즙|폰즈|타바스코|핫소스|우스터소스|샤브샤브소스|파스타소스|토마토소스|크림소스|로제소스|페스토|딸기잼|잼|유자청|매실청|레몬청|생강청|오미자청|라드|연두|발사믹크림',true);
+C('육수·국물','실온','level','개','육수코인|코인육수|육수코인(사골)|육수코인(멸치,디포리)|육수코인(다시마,표고)|치킨스톡|비프스톡|다시팩|멸치육수팩|사골분말|국물용 멸치|우동건더기 후레이크|가쓰오부시',true);
+C('육수·국물','실온','count','팩','사골육수|곰탕육수|멸치육수|다시마육수|채소육수|육수|곰탕|설렁탕|육개장');
+C('육수·국물','냉동실','count','팩','냉동육수|사골육수(냉동)|멸치육수(냉동)|해물육수(냉동)');
+C('가루·베이킹','실온','level','개','밀가루|박력분|중력분|강력분|부침가루|튀김가루|감자전분|옥수수전분|전분|찹쌀가루|쌀가루|콩가루|빵가루|베이킹파우더|베이킹소다|코코아가루|아몬드가루|슈가파우더|드라이이스트|핫케이크가루|미숫가루|타피오카전분',true);
+C('곡류·면류','실온','level','개','쌀|백미|현미|찹쌀|흑미|잡곡|보리|귀리|오트밀|퀴노아|렌틸콩|병아리콩|검은콩|백태|팥|녹두|시리얼|그래놀라|콘푸로스트|파스타|스파게티|파스타(엔젤헤어)|엔젤헤어|푸실리|펜네|마카로니|링귀니|페투치네|소면|중면|당면|넓적당면|납작당면|메밀면|마른국수|쌀국수면|라이스페이퍼|누룽지',true);
+C('곡류·면류','실온','count','개','라면|컵라면|신라면|진라면|열라면|마늘열라면|로제열라면|짜슐랭|짜파게티|치즈볶이|불닭볶음면|까르보불닭|너구리|안성탕면|삼양라면|참깨라면|비빔면|진짬뽕|육개장사발면|왕뚜껑|쫄병스낵|즉석밥|즉석밥(보리밥)|햇반|즉석죽|오트밀컵');
+C('곡류·면류','냉장실','count','인분','우동면|생면|쫄면|냉면|칼국수|수제비|중화면|두부면|생파스타|떡국떡|떡볶이떡|또띠아');
+C('곡류·면류','냉동실','count','인분','우동면(냉동)|중화면(냉동)|쫄면(냉동)|보리밥(냉동)|밥(냉동)|냉동밥|냉동볶음밥');
+C('육류','냉동실','count','팩','소고기|쇠고기|돼지고기|삼겹살|목살|앞다리살|뒷다리살|등심|안심|차돌박이|우삼겹|불고기|돼지갈비|소갈비|갈비살|항정살|가브리살|꽃등심|부채살|사태|양지|안창살|육전용 소고기|닭고기|닭가슴살|닭다리살|닭다리|닭날개|닭봉|닭안심|닭발|다짐육|다진고기|다진 돼지고기|다진 소고기|오리고기|훈제오리|양고기|곱창|대창|막창');
+C('수산물','냉동실','count','팩','고등어|연어|생선|새우|냉동새우|탈각새우|오징어|조개|바지락|홍합|가리비|관자|낙지|주꾸미|쭈꾸미|문어|명태|동태|대구|갈치|꽁치|가자미|전복|꽃게|게|해물모둠|해물믹스|굴|장어|참치회|날치알|명란|코다리');
+C('수산물','냉동실','count','팩','고등어구이(냉동)|삼치구이(냉동)|연어구이(냉동)|고등어구이|삼치구이|연어구이|생선구이|손질고등어');
+C('채소·버섯','냉장실','count','개','대파|파|쪽파|파프리카|당근|양배추|배추|알배추|상추|양상추|고추|청양고추|오이|버섯|팽이버섯|새송이버섯|느타리버섯|표고버섯|양송이버섯|만가닥버섯|목이버섯|마늘|애호박|호박|단호박|브로콜리|토마토|무|생강|가지|피망|셀러리|샐러리|아스파라거스|연근|우엉|비트|주키니|적채');
+C('채소·버섯','냉장실','count','봉','콩나물|숙주|숙주나물|깻잎|시금치|청경채|부추|미나리|쑥갓|로메인|루꼴라|케일|두릅|취나물|고사리|도라지|더덕|죽순|방울토마토|샐러드채소|옥수수');
+C('채소·버섯','실온','count','개','양파|적양파|감자|고구마');
+C('채소·버섯','냉동실','level','개','간마늘|다진마늘|편마늘|간생강|다진생강|냉동마늘|냉동대파|냉동야채|냉동채소|냉동브로콜리|냉동옥수수');
+C('과일','냉장실','count','개','사과|아보카도|딸기|포도|복숭아|수박|참외|귤|오렌지|레몬|키위|망고|블루베리|배|파인애플|자몽|체리|자두|천도복숭아|홍시|단감|샤인머스캣|청포도|무화과|석류|라임|유자|한라봉|천혜향|파파야');
+C('과일','실온','count','개','바나나');
+C('과일','냉동실','level','개','갈은 배(냉동)|갈아 놓은 배(냉동)|냉동딸기|냉동블루베리|냉동망고|냉동바나나|냉동과일');
+C('유제품·달걀','냉장실','count','개','달걀|계란|메추리알|계란흰자|계란노른자|요거트|요구르트|그릭요거트|플레인요거트|슬라이스치즈|체다치즈|스트링치즈',false);
+C('유제품·달걀','냉장실','level','개','우유|저지방우유|초코우유|버터|마가린|무염버터|가염버터|치즈|모짜렐라치즈|모짜렐라|파마산치즈|크림치즈|리코타치즈|생크림|휘핑크림|사워크림|연유');
+C('유제품·달걀','실온','count','팩','멸균우유|두유|아몬드밀크|오트밀크');
+C('통조림·건조식품','실온','count','개','참치캔|캔참치|참기름 팩참치|팩참치|콘옥수수|옥수수캔|토마토캔|스팸|런천미트|통조림|골뱅이캔|고등어통조림|꽁치통조림|황도캔|병아리콩캔');
+C('통조림·건조식품','실온','level','개','김|김가루|김자반|도시락김|조미김|김밥김|미역|다시마|건새우|디포리|멸치|황태|북어|오징어채|진미채|쥐포|건표고|목이버섯(건조)|말린과일|땅콩|아몬드|호두|캐슈넛|견과류|건포도|건크랜베리|해바라기씨|호박씨',true);
+C('가공식품·완제품','냉장실','count','팩','두부|연두부|순두부|어묵|맛살|게맛살|낫또|햄|소시지|비엔나소시지|부어스트소시지|프랑크소시지|슬라이스햄|베이컨|유부|통유부|잘린유부|유부초밥|훈제계란');
+C('가공식품·완제품','냉장실','level','개','김치|배추김치|깍두기|열무김치|총각김치|묵은지|김장김치|오이소박이|깻잎장아찌|무말랭이|단무지|피클|올리브|케이퍼|할라피뇨|청양고추맵짤이|오징어젓갈|오징어젓|새우젓|명란젓|낙지젓|장아찌');
+C('가공식품·완제품','냉동실','count','개','만두|냉동만두|치킨너겟|갈비산적(냉동)|함박스테이크(냉동)|함박스테이크|동그랑땡|돈까스|돈가스|떡갈비|핫바|핫도그|냉동피자|냉동치킨|감자튀김|해시브라운|군만두|춘권|아이스크림|밀키트|냉동밀키트|냉동유부|식빵(냉동)');
+C('가공식품·완제품','실온','count','개','즉석카레|즉석짜장|카레|짜장|레토르트|즉석국|라면스프|빵|식빵|모닝빵|바게트|크루아상|베이글|크래커|과자|비스킷|초콜릿|사탕');
+C('음료·주류','실온','count','개','생수|탄산수|콜라|제로콜라|사이다|탄산음료|주스|오렌지주스|사과주스|커피|캔커피|맥주|소주|와인');
+C('음료·주류','실온','level','개','원두|커피가루|인스턴트커피|홍차|녹차|보리차|차|얼그레이|루이보스');
+const basicNames='소금|설탕|후추|고춧가루|미원|다시다|참깨|식용유|올리브오일|참기름|들기름|식초|진간장|국간장|맛술|굴소스|고추장|된장|쌈장|마요네즈|케첩|물엿|육수코인|쌀|라면|밀가루|부침가루|달걀|우유|버터|양파|대파|마늘|감자|당근|배추김치|두부|캔참치'.split('|');
+const aliasNames=new Map(Object.entries({'애플사이다비기너':'애플 사이다 비니거','애플사이다비니거':'애플 사이다 비니거','담시다':'다시다','고추가루':'고춧가루','굴소쓰':'굴소스','굴쏘스':'굴소스','삼겹쌀':'삼겹살','마요내즈':'마요네즈','마요네쓰':'마요네즈','팽이벗섯':'팽이버섯','개란':'계란','게란':'계란','진강장':'진간장','간쟝':'간장','참기룸':'참기름','들기룸':'들기름','치킨스탁':'치킨스톡','치킨스턱':'치킨스톡','케찹':'케첩','간 마늘':'간마늘','돈까스':'돈가스','삼겹':'삼겹살'}).map(([a,b])=>[norm(a),b]));
+let learnedNames=new Map();
+function suggestedName(name){const n=norm(name);return learnedNames.get(n)||aliasNames.get(n)||''}
+function catalogMatch(name){
+ const n=norm(name), original=String(name).trim();
+ let e=catalog.get(n)||catalog.get(norm(suggestedName(name)));
+ if(!e){
+  // Keep variant/brand names intact; match the base name and explicit storage descriptor.
+  const stem=norm(original.replace(/\s*[(（\[【].*$/u,''));
+  e=catalog.get(stem);
+ }
+ if(!e){
+  // Prefer longer meaningful food names and rule out single-character false matches.
+  const matches=[...catalog.entries()].filter(([k])=>k.length>=2&&n.includes(k)).sort((a,b)=>b[0].length-a[0].length);
+  const rule=[[/육수|스톡|다시팩/,'육수코인'],[/소스|드레싱|마요|장국/,'굴소스'],[/라면|짜장면/,'라면'],[/통조림|캔참치|참치캔/,'캔참치'],[/가루|전분/,'밀가루']].find(([re])=>re.test(n));
+  if(rule)e=catalog.get(norm(rule[1]));else e=matches[0]?.[1];
+ }
+ if(!e)return null;
+ let place=e.place;
+ if(/냉동/.test(n))place='냉동실';else if(/냉장/.test(n))place='냉장실';else if(/실온|상온|멸균/.test(n))place='실온';
+ return {...e,place};
+}
+function guess(name){
+ const e=catalogMatch(name);
+ const category=e?.category||'기타',place=e?.place||(/냉동/.test(name)?'냉동실':/냉장/.test(name)?'냉장실':/실온|상온/.test(name)?'실온':'기타');
+ return {category:state.categories.includes(category)?category:state.categories.includes('기타')?'기타':state.categories[0],place:state.places.includes(place)?place:state.places.includes('기타')?'기타':state.places[0],kind:e?.kind||'count',unit:e?.unit||'개',staple:basicNames.some(n=>norm(n)===norm(e?.name||name))};
+}
+function base(name){return {id:id(),name,...guess(name),quantity:1,level:2,spare:0,expiry:'',opened:'',memo:'',threshold:1}}
+function kindForUnit(u){return /^(g|kg|mg|ml|L|oz|lb)$/i.test(u)?'weight':'count'}
+function numericKind(k){return k==='level'?'level':'count'}
+function splitIngredients(text){
+ const out=[],stack=[],pairs={'(':')','（':'）','[':']','［':'］','{':'}','【':'】'};
+ const closers=new Set(Object.values(pairs));let part='';
+ const push=()=>{if(part.trim())out.push(part.trim());part='';};
+ for(let i=0;i<text.length;i++){
+  const c=text[i];if(pairs[c])stack.push(pairs[c]);else if(closers.has(c)){if(stack.pop()!==c)throw Error('괄호가 맞지 않습니다. 이름의 괄호를 확인하세요.');}
+  if(!stack.length&&/[,，;；\n\r]/.test(c)){
+   // Preserve a thousands separator inside a number followed by a unit or decimal.
+   if(c===','&&/\d$/.test(part)&&/^\d{3}(?=,\d{3}|\.\d|\s*(?:개|g|kg|ml|L|팩|병|봉|통|원)\b|\s*(?:개|팩|병|봉|통)(?:[,，;\n\r]|$))/i.test(text.slice(i+1)))part+=c;else push();
+  }else part+=c;
+ }
+ if(stack.length)throw Error('닫는 괄호가 없습니다. 내용을 확인하세요.');
+ push();return out;
+}
+const unitsRE='킬로그램|킬로|키로|그램|밀리리터|리터|kg|mg|ml|g|l|봉지|인분|개|팩|병|봉|캔|통|포|판|마리|줄|단|대|장|알|모|쪽|송이|상자|박스|묶음|근|컵';
+function parseIngredient(part){
+ let name=part.trim(), quantity=null, unit='',level=null;
+ const m=name.match(new RegExp('^(.*?)\\s*(\\d+(?:,\\d{3})*(?:\\.\\d+)?)\\s*('+unitsRE+')$','i'));
+ if(m&&m[1].trim()){
+  name=m[1].trim();quantity=Number(m[2].replace(/,/g,''));unit=({'킬로그램':'kg','킬로':'kg','키로':'kg','그램':'g','밀리리터':'ml','리터':'L','봉지':'봉','l':'L'})[m[3].toLowerCase()]||m[3].toLowerCase();if(unit==='근'){quantity*=600;unit='g'}
+ }else{
+  const r=name.match(/^(.*?)\s+(소진|얼마 안 남음|조금|보통|넉넉함|넉넉|가득)$/);
+  if(r&&r[1].trim()){name=r[1].trim();level=({'소진':0,'얼마 안 남음':1,'조금':1,'보통':2,'넉넉함':3,'넉넉':3,'가득':4})[r[2]];}
+ }
+ let defaults=guess(name),existing=state.items.filter(i=>norm(i.name)===norm(name));
+ if(existing.length===1)defaults={category:existing[0].category,place:existing[0].place,kind:existing[0].kind,unit:existing[0].unit,staple:existing[0].staple};
+ return {name,...defaults,kind:quantity!==null?kindForUnit(unit):level!==null?'level':defaults.kind,quantity:quantity??1,unit:unit||defaults.unit,level:level??2,spare:0,known:!!catalogMatch(name)||existing.length>0,suggestion:suggestedName(name),explicit:quantity!==null||level!==null};
+}
+
+function modeButtons(kind){return `<div class="mode-buttons" role="group" aria-label="관리 방식"><button type="button" data-mode="count" aria-pressed="${numericKind(kind)==='count'}">수량 · 중량</button><button type="button" data-mode="level" aria-pressed="${kind==='level'}">잔량</button></div>`}
+function markMode(root,k){root.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===numericKind(k))))}
+function openEdit(i=null){
+ let x=i||base('');$('editId').value=i?i.id:'';$('editTitle').textContent=i?'재료 수정':'재료 추가';$('name').value=x.name;$('category').innerHTML=options(state.categories);$('place').innerHTML=options(state.places);
+ for(let k of ['category','place','kind','quantity','unit','level','spare','expiry','opened','memo','threshold'])$(k).value=x[k];
+ $('staple').checked=x.staple;$('editExtra').open=false;$('name').dataset.previous=x.name;
+ $('ingredientNames').innerHTML=[...new Set([...catalog.values()].map(e=>e.name).concat(state.items.map(i=>i.name)))].map(n=>`<option value="${esc(n)}"></option>`).join('');
+ $('editHint').textContent='';let prev=$('deleteItem');if(prev)prev.remove();
+ if(i){let b=document.createElement('button');b.type='button';b.id='deleteItem';b.className='danger';b.textContent='재료 삭제';b.onclick=()=>{if(confirm(`${i.name}을 삭제할까요?`)){const prior=state;state={...state,items:state.items.filter(x=>x.id!==i.id),shopping:state.shopping.map(s=>s.itemId===i.id?{...s,itemId:null}:s)};if(!save()){state=prior;return}$('editDialog').close();render();toast('삭제했습니다.')}};$('editForm').append(b)}
+ updateKind();$('editDialog').showModal();
+}
+function updateKind(){let k=$('kind').value,isLevel=k==='level';$('quantityFields').hidden=isLevel;$('levelFields').hidden=!isLevel;$('thresholdField').hidden=isLevel;$('quantity').disabled=isLevel;$('spare').disabled=!isLevel;$('threshold').disabled=isLevel;$('levelText').textContent=levels[+$('level').value];markMode($('editModes'),k);}
+$('add').onclick=()=>openEdit();$('editModes').onclick=e=>{let b=e.target.closest('[data-mode]');if(!b)return;$('kind').value=b.dataset.mode==='level'?'level':kindForUnit($('unit').value);updateKind();};$('level').oninput=updateKind;
+function applyEditName(){let name=$('name').value.trim();if($('editId').value||!name||name===$('name').dataset.previous)return;$('name').dataset.previous=name;const oldMatches=state.items.filter(i=>norm(i.name)===norm(name));const g=oldMatches.length===1?oldMatches[0]:guess(name);for(let k of ['category','place','kind','unit'])$(k).value=g[k];$('staple').checked=g.staple;updateKind();$('editHint').textContent=catalogMatch(name)?'추천 분류와 보관 장소를 적용했습니다.': '분류와 보관 장소를 확인하세요.';}
+$('name').onchange=applyEditName;
+$('editForm').onsubmit=e=>{
+ e.preventDefault();applyEditName();let old=state.items.find(i=>i.id===$('editId').value),unit=$('unit').value.trim()||'개',kind=$('kind').value==='level'?'level':kindForUnit(unit);
+ // Preserve the previous serialized kind for unchanged numeric entries.
+ if(old&&old.kind!=='level'&&kind!=='level'&&old.unit===unit)kind=old.kind;
+ let x={id:old?.id||id(),name:$('name').value.trim(),category:$('category').value,place:$('place').value,kind,quantity:num($('quantity').value),unit,level:+$('level').value,spare:Math.floor(num($('spare').value)),expiry:$('expiry').value,opened:$('opened').value,memo:$('memo').value.trim(),staple:$('staple').checked,threshold:num($('threshold').value)};
+ if(!x.name||!state.categories.includes(x.category)||!state.places.includes(x.place))return;
+ if(x.kind!=='level'&&(!$('quantity').value||!Number.isFinite(+$('quantity').value)))return toast('수량을 입력하세요.');
+ let duplicate=state.items.find(i=>i.id!==x.id&&norm(i.name)===norm(x.name)&&i.place===x.place);if(duplicate&&!confirm('같은 이름과 장소의 재료가 있습니다. 별도 항목으로 저장할까요?'))return;
+ const prior=state;state={...state,items:old?state.items.map(i=>i.id===x.id?x:i):[...state.items,x],shopping:old?state.shopping.map(s=>s.itemId===x.id?{...s,name:x.name}:s):state.shopping};
+ if(!save()){state=prior;return}$('editDialog').close();render();toast('저장했습니다.');
+};
+
+document.addEventListener('click',e=>{let b=e.target.closest('[data-close]');if(b){const d=$(b.dataset.close);if(['bulkDialog','catalogDialog','editDialog'].includes(d.id)&&typeof window.PantryBack==='function')window.PantryBack();else d.close()}});
 function addShop(name,itemId=null){name=name.trim();if(!name)return;if(state.shopping.some(s=>itemId&&s.itemId===itemId||norm(s.name)===norm(name))){toast('이미 장보기 목록에 있어요.');return}let matches=state.items.filter(i=>norm(i.name)===norm(name));state.shopping.push({id:id(),name,itemId:itemId||(matches.length===1?matches[0].id:null),checked:false});commit('장보기 목록에 담았어요.')}
 $('shopForm').onsubmit=e=>{e.preventDefault();addShop($('shopName').value);$('shopName').value=''};$('shopItems').onchange=e=>{let r=e.target.closest('[data-sid]');if(r&&e.target.type==='checkbox'){state.shopping.find(s=>s.id===r.dataset.sid).checked=e.target.checked;commit()}};$('shopItems').onclick=e=>{let r=e.target.closest('[data-sid]');if(r&&e.target.closest('[data-remove]')){state.shopping=state.shopping.filter(s=>s.id!==r.dataset.sid);commit()}};$('suggestions').onclick=e=>{let r=e.target.closest('[data-id]');if(r&&e.target.closest('[data-suggest]')){let i=state.items.find(x=>x.id===r.dataset.id);addShop(i.name,i.id)}};
-$('completeShop').onclick=()=>{let rows=state.shopping.filter(s=>s.checked);$('purchaseRows').innerHTML=rows.map(s=>{let i=state.items.find(i=>i.id===s.itemId);return `<div class="reviewrow" data-sid="${esc(s.id)}"><strong>${esc(s.name)}</strong><label>구매 수량 (${esc(i?.kind==='level'?'개':i?.unit||'개')})<input type="number" inputmode="decimal" min="0" step="${i?.kind==='level'?1:'any'}" value="1"></label>${i?'':'<label>보관 장소<select>'+options(state.places)+'</select></label>'}</div>`}).join('');$('purchaseDialog').showModal()};
+$('completeShop').onclick=()=>{let rows=state.shopping.filter(s=>s.checked);$('purchaseRows').innerHTML=rows.map(s=>{let i=state.items.find(i=>i.id===s.itemId);return `<div class="reviewrow" data-sid="${esc(s.id)}"><strong>${esc(s.name)}</strong><label>구매 수량 (${esc(i?.kind==='level'?'개':i?.unit||'개')})<input type="number" inputmode="decimal" min="0" step="${i?.kind==='level'?1:'any'}" value="1"></label>${i?'':'<label>보관 장소<select>'+state.places.map(p=>'<option'+(p===guess(s.name).place?' selected':'')+'>'+esc(p)+'</option>').join('')+'</select></label>'}</div>`}).join('');$('purchaseDialog').showModal()};
 $('savePurchase').onclick=()=>{let rows=[...$('purchaseRows').querySelectorAll('[data-sid]')];if(rows.some(r=>!r.querySelector('input').checkValidity()||!r.querySelector('input').value||+r.querySelector('input').value<=0)){toast('구매 수량을 0보다 크게 입력하세요.');return}for(let r of rows){let s=state.shopping.find(s=>s.id===r.dataset.sid),q=+r.querySelector('input').value,i=state.items.find(i=>i.id===s.itemId);if(!i){i=base(s.name);i.place=r.querySelector('select').value;i.kind='count';i.quantity=0;state.items.push(i)}if(i.kind==='level'){i.spare+=Math.floor(q)}else i.quantity=Math.round((i.quantity+q)*1000)/1000;state.shopping=state.shopping.filter(x=>x.id!==s.id)}$('purchaseDialog').close();commit('구매한 재료를 반영했습니다.')};
 for(let [form,input,field] of [['catForm','catName','categories'],['placeForm','placeName','places']])$(form).onsubmit=e=>{e.preventDefault();let v=$(input).value.trim();if(v&&v!=='all'&&!state[field].includes(v)){state[field].push(v);commit('추가했습니다.')}$(input).value=''};
 for(let el of [$('catList'),$('placeList')])el.onclick=e=>{let b=e.target.closest('button');if(!b)return;let field=b.dataset.list||b.dataset.deleteList,v=b.dataset.value,prop=field==='categories'?'category':'place';if(b.dataset.list){let n=prompt('새 이름',v)?.trim();if(!n||n==='all'||state[field].includes(n))return;state[field]=state[field].map(x=>x===v?n:x);state.items.forEach(i=>{if(i[prop]===v)i[prop]=n});commit('이름을 변경했어요.')}else{if(state[field].length===1||state.items.some(i=>i[prop]===v)){toast('사용 중이거나 마지막 항목은 삭제할 수 없습니다.');return}state[field]=state[field].filter(x=>x!==v);commit('삭제했어요.')}};
-// Korean pantry parser. Local heuristics only; every result is editable before commit.
-const foodWords = `쌀 현미 찹쌀 잡곡 귀리 오트밀 파스타 스파게티 소면 중면 당면 라면 국수 우동 메밀면 떡국떡 떡볶이떡 소고기 쇠고기 돼지고기 삼겹살 목살 앞다리살 뒷다리살 등심 안심 차돌박이 우삼겹 불고기 닭고기 닭가슴살 닭다리살 닭다리 닭날개 다짐육 다진고기 베이컨 오리고기 고등어 연어 생선 새우 냉동새우 오징어 조개 바지락 멸치 게 문어 명태 갈치 꽁치 가자미 참치회 전복 꽃게 양파 대파 쪽파 파프리카 감자 고구마 당근 양배추 배추 상추 고추 청양고추 오이 버섯 팽이버섯 새송이버섯 느타리버섯 표고버섯 마늘 다진마늘 애호박 호박 콩나물 숙주 브로콜리 토마토 방울토마토 무 깻잎 시금치 청경채 가지 양상추 샐러리 부추 미나리 피망 옥수수 아스파라거스 연근 우엉 생강 사과 바나나 아보카도 딸기 포도 복숭아 수박 참외 귤 오렌지 레몬 키위 망고 블루베리 배 파인애플 자몽 체리 계란 달걀 우유 버터 치즈 요거트 요구르트 생크림 두유 크림치즈 모짜렐라치즈 슬라이스치즈 연유 간장 진간장 국간장 양조간장 굴소스 마요네즈 케첩 케찹 소스 식용유 올리브유 참기름 들기름 식초 된장 고추장 쌈장 잼 딸기잼 머스타드 데리야끼소스 돈까스소스 스리라차 액젓 참치액 멸치액젓 맛술 미림 설탕 소금 후추 고춧가루 다시다 미원 조미료 올리고당 물엿 꿀 카레가루 파슬리 바질 허브 깨 참깨 밀가루 부침가루 튀김가루 전분 베이킹파우더 참치캔 통조림 미역 김 다시마 건새우 스팸 옥수수캔 토마토캔 만두 냉동만두 밀키트 닭발 냉동피자 햄 소시지 떡볶이 두부 순두부 어묵 맛살 김치 배추김치 깍두기 단무지 유부 낫또 빵 식빵 모닝빵 핫도그 돈까스 육수 치킨스톡 사골 사골육수 주스 커피 와인 맥주 소주 음료 탄산수 콜라 사이다 생수`.split(/\s+/);
-// Food-specific spelling correction, entirely on this device. Never edits quantities or commands.
-foodWords.push(...`청경채 청경채잎 적양파 적채 양송이버섯 만가닥버섯 목이버섯 느타리 숙주나물 양송이 연두부 들깨가루 콩가루 감자전분 옥수수전분 찹쌀가루 박력분 중력분 강력분 베이킹소다 맛소금 꽃소금 천일염 허브솔트 통후추 흑후추 백후추 고운고춧가루 굵은고춧가루 액상과당 알룰로스 스테비아 연두 쯔유 폰즈 타바스코 핫소스 칠리소스 스위트칠리소스 허니머스타드 홀그레인머스타드 발사믹식초 발사믹크림 참치액젓 멸치육수 다시팩 코인육수 멸치다시다 소고기다시다 굴소스 돈가스소스 우스터소스 피쉬소스 피시소스 오이스터소스 땅콩버터 땅콩 아몬드 호두 캐슈넛 견과류 콩 병아리콩 렌틸콩 검은콩 두부면 쌀국수 푸실리 펜네 마카로니 칼국수 쫄면 냉면 수제비 라이스페이퍼 또띠아 식빵 바게트 크루아상 베이글 모짜렐라 체다치즈 파마산치즈 리코타치즈 휘핑크림 사워크림 무염버터 가염버터 그릭요거트 플레인요거트 멸균우유 저지방우유 메추리알 계란흰자 계란노른자 비엔나소시지 프랑크소시지 슬라이스햄 런천미트 동그랑땡 돈가스 치킨너겟 떡갈비 핫바 훈제오리 오리훈제 돼지갈비 소갈비 갈비살 항정살 가브리살 꽃등심 부채살 사태 양지 닭안심 닭봉 닭목살 닭발 오리 안창살 관자 홍합 굴 낙지 쭈꾸미 주꾸미 가리비 대구 동태 코다리 황태 북어 날치알 명란젓 명란 오징어젓 새우젓 오징어채 진미채 쥐포 김자반 도시락김 조미김 김밥김 유부초밥 단무지 무말랭이 피클 올리브 케이퍼 할라피뇨 피망 양상추 로메인 루꼴라 케일 쑥갓 쪽파 알배추 배추 절임배추 김장김치 묵은지 총각김치 오이소박이 열무김치 깻잎장아찌 취나물 고사리 도라지 더덕 죽순 단호박 늙은호박 주키니 비트 셀러리 샐러리 양배추 사과 당근 파인애플 파파야 자두 천도복숭아 홍시 단감 샤인머스캣 청포도 무화과 석류 라임 유자 한라봉 천혜향 자두 유자청 레몬청 매실청 자몽청 생강청 냉동딸기 냉동블루베리 냉동망고 아이스크림 냉동볶음밥 즉석밥 햇반 컵라면 짜장라면 카레 짜장 레토르트 즉석국 즉석죽 누룽지 콘푸로스트 시리얼 그래놀라 홍차 녹차 보리차 탄산음료 제로콜라 두유 아몬드밀크 초코우유`.split(/\s+/));
-const foodAliases=new Map(Object.entries({'굴소쓰':'굴소스','굴쏘스':'굴소스','굴소수':'굴소스','삼겹쌀':'삼겹살','삼겹쌀':'삼겹살','마요내즈':'마요네즈','마요네스':'마요네즈','마요네쓰':'마요네즈','마요네이즈':'마요네즈','팽이벗섯':'팽이버섯','팽이버썻':'팽이버섯','고추가루':'고춧가루','고추까루':'고춧가루','고춧까루':'고춧가루','양파아':'양파','양배츄':'양배추','대파아':'대파','개란':'계란','게란':'계란','진강장':'진간장','진간쟝':'진간장','간쟝':'간장','식용류':'식용유','참기룸':'참기름','들기룸':'들기름','브로콜니':'브로콜리','브로코리':'브로콜리','파프리까':'파프리카','닭가슴쌀':'닭가슴살','닭가슴사':'닭가슴살','냉동만뚜':'냉동만두','후츄':'후추','케찹':'케첩','치킨스탁':'치킨스톡','치킨스턱':'치킨스톡'}));
-let learnedNames=new Map();
-
-function foodCatalog(){let d=new Map();for(let n of foodWords)d.set(norm(n),n);for(let i of state.items)d.set(norm(i.name),i.name);return d;}
-function jamo(s){return Array.from(s.normalize('NFD'));}
-function editDistance(a,b){let prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let cur=[i];for(let j=1;j<=b.length;j++)cur[j]=Math.min(cur[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur;}return prev[b.length];}
-function foodSuggestion(raw,d=foodCatalog()){
- const n=norm(raw);if(!n||d.has(n))return null;
- const learned=learnedNames.get(n), alias=foodAliases.get(n);if(learned&&norm(learned)!==n)return {name:learned,automatic:true,reason:'저장한 이름 보정'};if(alias&&norm(alias)!==n)return {name:d.get(norm(alias))||alias,automatic:true,reason:'식재료 사전'};
- if(!/^[가-힣]{2,12}$/.test(n))return null;
- const a=jamo(n), candidates=[];for(let [k,name] of d){if(!/^[가-힣]+$/.test(k)||Math.abs(k.length-n.length)>1||k.length<2)continue;let b=jamo(k),dist=editDistance(a,b);if(dist>Math.max(1,Math.floor(Math.max(a.length,b.length)*.3)))continue;let score=dist/Math.max(a.length,b.length);candidates.push({name,dist,score});}
- candidates.sort((a,b)=>a.score-b.score||a.dist-b.dist);let best=candidates[0],second=candidates[1];if(!best||best.score>.28)return null;
- let automatic=n.length>=3&&best.dist===1&&best.score<=.15&&(!second||second.score-best.score>=.07);return {name:best.name,automatic,reason:'비슷한 발음',candidates:candidates.slice(0,3).map(x=>x.name)};
+// Bulk entry: add new ingredients only. Existing same-name/place entries are excluded.
+const vrow=(el,k)=>el.querySelector(`[data-${k}]`);
+function clearReview(){$('review').replaceChildren();$('bulkReviewHead').hidden=true;$('bulkFooter').hidden=true;$('reviewSummary').textContent='';$('bulkInput').hidden=false;}
+function openBulk(text=''){$('bulkText').value=text;clearReview();$('bulkDialog').showModal();}
+function parseBulk(){
+ let rows;try{rows=splitIngredients($('bulkText').value).map(parseIngredient);}catch(e){toast(e.message);return}
+ if(!rows.length){toast('등록할 재료를 입력하세요.');return}
+ if(rows.length>500){toast('한 번에 500개까지 등록할 수 있습니다.');return}
+ showReview(rows);
 }
-// Match only name-like tokens, not number words or commands. Preserve exact known names and user-entered brands.
-function looksLikeNameList(text){if(amounts(text).length||/(냉장실|냉동실|냉장고|팬트리|실온|상온)(?:에|\s)/.test(text))return false;return !/(?:있어|있고|있음|있다|있어요|없어|없음|샀어|샀고|사왔|먹었|썼어|썼고|넣었|필요해|사야|남았|남음|남아|얼마\s*안|거의\s*다|반\s*정도|절반|넉넉|가득|부족|보통|미개봉|새\s*거|소비기한|유통기한|소진|등록해|추가해|차감|이랑\s|랑\s|하고\s|그리고\s)/.test(text);}
-function correctInput(text,enabled=true){let d=foodCatalog(),changes=[];if(!enabled)return {text,changes};
- const record=(from,to,reason)=>{if(from!==to&&!changes.some(x=>x.from===from&&x.to===to))changes.push({from,to,reason});return to;};
- // Exact spaced names, except explicit storage prefixes, are safe to join for the parser.
- let source=text.replace(/[가-힣]+(?:[ \t]+[가-힣]+){1,3}/g,seq=>{let words=seq.split(/[ \t]+/),out=[];for(let i=0;i<words.length;){let matched=false;for(let k=Math.min(3,words.length-i);k>=2;k--){let phrase=words.slice(i,i+k).join(' '),compact=norm(phrase);if(/^(냉동|냉장|실온|상온)$/.test(words[i])||(words.slice(i,i+k).every(x=>d.has(norm(x)))&&!/^(굴소스|참치캔|감자전분|옥수수전분|참치액|딸기잼)$/.test(compact)))continue;let joined=d.get(compact)||learnedNames.get(compact)||foodAliases.get(compact);if(!joined)continue;out.push(record(phrase,joined,d.has(compact)?'식재료 이름 띄어쓰기':learnedNames.has(compact)?'저장한 이름 보정':'식재료 사전'));i+=k;matched=true;break;}if(!matched)out.push(words[i++]);}return out.join(' ');});
- const nameOnly=looksLikeNameList(source);
- source=source.replace(/[가-힣]+/g,(word,offset,whole)=>{if(d.has(norm(word))||/^(?:냉동|냉장|냉장실|냉동실|냉장고|팬트리|실온|상온|그리고|그다음|오늘|지금|우리집에|집에|있어|있고|있음|있다|없어|있어요|새거|미개봉|넉넉|보통|가득|부족|반|절반)$/.test(word))return word;
-  let tail=whole.slice(offset+word.length),suffix='',stem=word;const particle=word.match(/(이랑|랑|은|는|을|를|도|하고|와|과)$/);if(particle&&word.length>particle[0].length+1){let candidate=word.slice(0,-particle[0].length);if(d.has(norm(candidate)))return word;if(foodSuggestion(candidate,d)){stem=candidate;suffix=particle[0];}}
-  const fixed=learnedNames.get(norm(stem))||foodAliases.get(norm(stem));if(fixed&&norm(fixed)!==norm(stem)&&!d.has(norm(stem))&&!Number.isFinite(koNumber(stem)))return record(stem,fixed,learnedNames.has(norm(stem))?'저장한 이름 보정':'식재료 사전')+suffix;const next=tail.trimStart();const q=amounts(next)[0];const context=nameOnly||!!suffix||q?.start===0||/^(?:얼마|거의|넉넉|반\s*정도|가득|부족|미개봉|새\s*거|있어|없어|사야|필요해|다\s*먹|다\s*썼)/.test(next);if(!context||amounts(word).length||Number.isFinite(koNumber(word)))return word;
-  const s=foodSuggestion(stem,d);return s?.automatic?record(stem,s.name,s.reason)+suffix:word;
- });return {text:source,changes};
+function showReview(rows){
+ const seen=new Set();
+ $('review').innerHTML=rows.map(r=>{
+  const key=JSON.stringify([norm(r.name),r.place]),dup=seen.has(key)||state.items.some(i=>norm(i.name)===norm(r.name)&&i.place===r.place);seen.add(key);
+  return `<article class="reviewrow bulk-row"><div class="bulk-row-head"><label class="check"><input data-include type="checkbox" ${dup?'':'checked'}><strong data-display>${esc(r.name)}</strong></label><span data-duplicate class="bulk-existing" ${dup?'':'hidden'}>이미 등록됨</span></div><div class="meta" data-meta></div>${r.suggestion&&norm(r.suggestion)!==norm(r.name)?`<button class="bulk-suggestion" data-suggest-name="${esc(r.suggestion)}" type="button">${esc(r.suggestion)}(으)로 수정</button>`:''}<input type="hidden" data-kind value="${r.kind}"><div data-primary><div class="two bulk-quantity" data-qwrap><label>수량 · 중량<input data-q aria-label="${esc(r.name)} 수량" type="number" inputmode="decimal" min="0" step="any" value="${r.quantity}"></label><label>단위<input data-unit list="units" value="${esc(r.unit)}" maxlength="24"></label></div><div data-lwrap><div class="bulk-levelhead"><span>잔량</span><strong data-leveltext></strong></div><input data-lv aria-label="${esc(r.name)} 잔량" type="range" min="0" max="4" step="1" value="${r.level}"></div></div><details><summary>분류 · 장소 · 관리 방식</summary><div class="two"><label>이름<input data-name value="${esc(r.name)}" maxlength="180"></label><label>분류<select data-category>${options(state.categories)}</select></label></div><label>보관 장소<select data-place>${options(state.places)}</select></label><div data-modewrap>${modeButtons(r.kind)}</div><label data-sparewrap>미개봉 여분<input data-spare type="number" inputmode="numeric" min="0" step="1" value="0"></label><label class="check"><input data-staple type="checkbox" ${r.staple?'checked':''}>항상 구비</label></details></article>`;
+ }).join('');
+ [...$('review').children].forEach((el,j)=>{
+  const r=rows[j],v=k=>vrow(el,k);v('category').value=r.category;v('place').value=r.place;
+  el.dataset.originalName=r.name;el.dataset.known=String(r.known);
+  const update=()=>{
+   const isLevel=v('kind').value==='level',name=v('name').value.trim(),place=v('place').value;
+   v('qwrap').hidden=isLevel;v('lwrap').hidden=!isLevel;v('sparewrap').hidden=!isLevel;v('primary').hidden=!v('include').checked;markMode(el,v('kind').value);
+   v('leveltext').textContent=levels[+v('lv').value];
+   v('display').textContent=name||'이름 확인';const duplicate=state.items.some(i=>norm(i.name)===norm(name)&&i.place===place);
+   v('duplicate').hidden=!duplicate;
+   v('meta').textContent=[v('category').value,place,isLevel&&+v('spare').value?'여분 '+v('spare').value+'개':'',el.dataset.known==='false'?'직접 설정':'' ].filter(Boolean).join(' · ');
+  };
+  function applyName(){
+   let name=v('name').value.trim();if(!name)return;let g=guess(name),existing=state.items.filter(i=>norm(i.name)===norm(name));if(existing.length===1)g=existing[0];
+   v('category').value=g.category;v('place').value=g.place;el.dataset.known=String(!!catalogMatch(name)||!!existing.length);
+   if(!r.explicit){v('kind').value=g.kind;v('unit').value=g.unit;v('staple').checked=g.staple;}update();
+  }
+  v('name').addEventListener('change',applyName);
+  el.querySelector('[data-suggest-name]')?.addEventListener('click',e=>{v('name').value=e.currentTarget.dataset.suggestName;e.currentTarget.hidden=true;applyName();update();});
+  el.querySelector('[data-modewrap]').onclick=e=>{let b=e.target.closest('[data-mode]');if(!b)return;v('kind').value=b.dataset.mode==='level'?'level':kindForUnit(v('unit').value);update();};
+  el.addEventListener('input',update);el.addEventListener('change',()=>{update();reviewSummary();});el.refreshReview=update;update();
+ });
+ $('bulkInput').hidden=true;$('bulkReviewHead').hidden=false;$('bulkFooter').hidden=false;reviewSummary();$('bulkDialog').scrollTop=0;
 }
-function nameListParts(text,d){return text.split(/[,，;\n\r]+/).flatMap(s=>{s=s.trim();if(!s)return [];let words=s.split(/\s+/);if(d.has(norm(s)))return [d.get(norm(s))];if(words.length>1&&words.every(w=>d.has(norm(w))||!!foodSuggestion(w,d)))return words;return [s];});}
-
-const nativeNumbers={한:1,하나:1,두:2,둘:2,세:3,셋:3,네:4,넷:4,다섯:5,여섯:6,일곱:7,여덟:8,아홉:9};
-const tens={열:10,스물:20,스무:20,서른:30,마흔:40,쉰:50,예순:60,일흔:70,여든:80,아흔:90};
-const sino={영:0,공:0,일:1,이:2,삼:3,사:4,오:5,육:6,칠:7,팔:8,구:9};
-const numberPat='(?:[0-9]+(?:\\.[0-9]+)?|반|(?:'+Object.keys(tens).join('|')+')(?:\\s*(?:'+Object.keys(nativeNumbers).join('|')+'))?|'+Object.keys(nativeNumbers).join('|')+'|[영공일이삼사오육칠팔구십백천만]+)';
-const unitPat='킬로그램|킬로|키로|그램|kg|g|근|리터|밀리리터|ml|l|봉지|개|팩|병|봉|캔|통|포|판|마리|줄|단|대|장|알|모|쪽|송이|상자|박스|묶음';
-const qRegex=new RegExp('('+numberPat+')\\s*('+unitPat+')(?=$|[\\s,.!?]|랑|이랑|하고|와|과|를|을|은|는|이|가|씩|정도|쯤|만|중|남|있|샀|넣|먹|썼|추가|사용)','gi');
-const locRegex=/(냉장실|냉동실|냉장고|팬트리|실온|상온|냉동|냉장)(?:에(?:는|서)?|에서|으로|으로는|에다|에다가|\s+)(?=\s*\S)/g;
-const escRE=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-function koNumber(s){s=s.replace(/\s/g,'');if(s==='반')return .5;if(/^\d/.test(s))return +s;if(s in nativeNumbers)return nativeNumbers[s];for(let [k,v] of Object.entries(tens))if(s.startsWith(k)){let rest=s.slice(k.length);if(!rest||rest in nativeNumbers)return v+(nativeNumbers[rest]||0)}if(!/^[영공일이삼사오육칠팔구십백천만]+$/.test(s))return NaN;let n=0,p=0,b=0;for(let c of s){if(c in sino)p=sino[c];else if(c==='만'){b+=(n+p||1)*10000;n=p=0}else{n+=(p||1)*({십:10,백:100,천:1000}[c]||0);p=0}}return b+n+p;}
-function amounts(s){return [...s.matchAll(qRegex)].map(m=>{let q=koNumber(m[1]),u=({'킬로그램':'kg','킬로':'kg','키로':'kg','그램':'g','봉지':'봉','리터':'L','밀리리터':'ml'})[m[2]]||m[2].toLowerCase();if(u==='근'){q*=600;u='g'}if(u==='l')u='L';return {q,u,start:m.index,end:m.index+m[0].length};}).filter(x=>Number.isFinite(x.q));}
-function classifyAction(s){if(/사야|구매해야|필요해|장보기|살\s*거|사야지/.test(s))return 'shop';if(/소비기한|유통기한/.test(s))return 'expiry';if(/다\s*(먹었|썼|사용했|떨어졌)|없어|없음|소진|다\s*떨어/.test(s)&&!/거의/.test(s))return 'empty';if(/얼마\s*안|거의\s*(다|없)|조금\s*남|반\s*정도|절반|넉넉|가득|보통|부족|뜯지도|미개봉|새\s*(거|것|제품)|안\s*뜯/.test(s))return /미개봉|새\s*(거|것|제품)|뜯지도|안\s*뜯/.test(s)?'spare':'level';if(/샀|사왔|사\s*왔|추가|구매했|등록해|넣었|넣어/.test(s))return 'add';if(/먹었|썼|사용했|차감|꺼냈/.test(s))return 'subtract';if(/있어|있고|있음|있다|남았|남아|남음|현재|보유/.test(s))return 'set';return '';}
-function levelOf(s){return /얼마\s*안|거의|조금|부족/.test(s)?1:/절반|반\s*정도|보통/.test(s)?2:/넉넉/.test(s)?3:4;}
-function locateName(s, dictionary){let found=[];for(let m of s.matchAll(dictionary)){let lead=m.index? s[m.index-1]:'';if(lead&&/[가-힣a-z]/i.test(lead))continue;found.push({name:m[0],start:m.index,end:m.index+m[0].length});}return found;}
-function parseNatural(text,forceNames=false){
- const canonical=foodCatalog();
- const dict=new RegExp('(?:'+[...canonical.values()].sort((a,b)=>b.length-a.length).map(escRE).join('|')+')(?=$|[\\s\\d,.!?]|은|는|이|가|을|를|랑|이랑|하고|와|과|도|만)','gi');
- const rows=[];let currentPlace=null, group=[];
- function flush(){if(!group.length)return;let next='';for(let j=group.length-1;j>=0;j--){let r=group[j];if(r.explicitAction)next=r.explicitAction;else if(['add','set','shop'].includes(next))r.action=next;if(!r.action)r.action='add';if(r.action==='set'&&r.kind==='level'&&r.quantity!=null&&r.level===null)r.action='spare';rows.push(r)}rows.splice(rows.length-group.length,group.length,...rows.slice(-group.length).reverse());group=[];}
- function build(name,suffix,original,unknown=false){name=name.trim();if(unknown&&!forceNames)name=name.replace(/\s*(?:은|는|을|를|도|이랑|랑|하고)$/,'').trim();if(!name)return;let matches=state.items.filter(i=>norm(i.name)===norm(name)),exact=currentPlace?matches.find(i=>i.place===currentPlace):matches.length===1?matches[0]:null;
- let g=guess(name);if(exact)g={category:exact.category,place:exact.place,kind:exact.kind};if(currentPlace&&state.places.includes(currentPlace))g.place=currentPlace;
- // improve built-in guesses for common foods absent from original dictionary
- if(!exact){const additional={ '돼지고기':'육류','다짐육':'육류','오리고기':'육류','오징어':'수산물','바지락':'수산물','갈치':'수산물','꽁치':'수산물','가자미':'수산물','전복':'수산물','가지':'채소·버섯','부추':'채소·버섯','미나리':'채소·버섯','생강':'채소·버섯','샐러리':'채소·버섯','연근':'채소·버섯','우엉':'채소·버섯','옥수수':'채소·버섯','파인애플':'과일','자몽':'과일','체리':'과일','요구르트':'유제품·달걀','연유':'유제품·달걀','액젓':'소스·오일','참치액':'소스·오일','맛술':'소스·오일','미림':'소스·오일','머스타드':'소스·오일','케찹':'소스·오일','꿀':'조미료·향신료','깨':'조미료·향신료','참깨':'조미료·향신료','카레가루':'조미료·향신료','파슬리':'조미료·향신료','바질':'조미료·향신료','두부':'가공식품·완제품','순두부':'가공식품·완제품','어묵':'가공식품·완제품','맛살':'가공식품·완제품','김치':'가공식품·완제품','깍두기':'가공식품·완제품','단무지':'가공식품·완제품','유부':'가공식품·완제품','식빵':'가공식품·완제품','생수':'음료·주류','콜라':'음료·주류','사이다':'음료·주류','탄산수':'음료·주류'};let c=additional[norm(name)];if(c&&state.categories.includes(c)){g.category=c;g.kind=['소스·오일','조미료·향신료'].includes(c)?'level':'count';if(!currentPlace)g.place=state.places.includes('냉장실')&&['채소·버섯','과일','유제품·달걀','가공식품·완제품'].includes(c)?'냉장실':state.places.includes('냉동실')&&['육류','수산물'].includes(c)?'냉동실':g.place;}}
- let a=classifyAction(suffix), qs=amounts(suffix), q=qs[0]?.q??null,u=qs[0]?.u||exact?.unit||'개',lv=a==='level'?levelOf(suffix):null, warnings=[];
- if(/중\s*(?:에\s*)?(?:하나|한\s*개|한\s*팩|한\s*병|1\s*개)\s*(먹|썼|사용)/.test(suffix)&&q!==null){q=Math.max(0,q-1);a='set'}else if(qs.length>1){warnings.push('수량 표현이 여러 개예요. 확인하세요.');q=null}
- if(a==='spare'&&q===null&&/하나|한\s*개/.test(suffix))q=1;
- if(a==='level')g.kind=exact?.kind||'level';else if(a==='spare'&&!exact)g.kind='level';else if(!exact&&q!==null&&['g','kg','ml','L'].includes(u))g.kind='weight';
- if(a==='level'&&g.kind!=='level')warnings.push('기존 수량형 재료예요. 동작과 수량을 확인하세요.');
- if(matches.length>1&&!exact)warnings.push('같은 이름의 재료가 여러 곳에 있어요. 장소를 선택하세요.');
- if(unknown)warnings.push('사전에 없는 이름입니다. 새로운 재료라면 그대로 등록하고, 아니면 이름을 확인하세요.');
- let date='';if(a==='expiry'){let d=new Date();if(/내일/.test(suffix))d.setDate(d.getDate()+1);else if(/모레/.test(suffix))d.setDate(d.getDate()+2);else if(!/오늘/.test(suffix)){let dm=suffix.match(/(\d{1,2})월\s*(\d{1,2})일/);if(dm){let month=+dm[1],day=+dm[2];d.setDate(1);d.setMonth(month-1,day);if(d.getMonth()!==month-1||d.getDate()!==day)d=null;}else d=null;}if(d)date=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
- group.push({name,...g,place:matches.length>1&&!exact?'':g.place,quantity:q,unit:u,level:lv,action:a,explicitAction:a,existing:!!exact,warning:warnings.join(' '),original,date,suggestions:unknown?(foodSuggestion(name,canonical)?.candidates||[foodSuggestion(name,canonical)?.name].filter(Boolean)):[]});
+function reviewSummary(){let all=[...$('review').children],selected=all.filter(r=>vrow(r,'include').checked);$('reviewSummary').textContent=`${all.length}개 · ${selected.length}개 선택`;$('saveBulk').disabled=!selected.length;$('saveBulk').textContent=`${selected.length}개 저장`;}
+$('voice').onclick=()=>openBulk();$('parse').onclick=parseBulk;
+$('bulkBack').onclick=()=>{if(confirm('목록 수정 내용을 지우고 입력 화면으로 돌아갈까요?'))clearReview();};
+$('bulkAll').onclick=()=>{const seen=new Set();for(const el of $('review').children){const name=vrow(el,'name').value,place=vrow(el,'place').value,key=JSON.stringify([norm(name),place]);vrow(el,'include').checked=!seen.has(key)&&!state.items.some(i=>norm(i.name)===norm(name)&&i.place===place);seen.add(key);el.refreshReview()}reviewSummary()};
+$('bulkNone').onclick=()=>{for(const el of $('review').children){vrow(el,'include').checked=false;el.refreshReview()}reviewSummary()};
+$('saveBulk').onclick=()=>{
+ if(!$('bulkDialog').open)return;
+ const rows=[...$('review').children].filter(r=>vrow(r,'include').checked),working=[...state.items],before=state;
+ function invalid(r,msg){r.querySelector('details').open=true;r.scrollIntoView({block:'nearest'});toast(msg);return false}
+ for(const r of rows){
+  const v=k=>vrow(r,k),val=k=>v(k).value,name=val('name').trim(),category=val('category'),place=val('place'),unit=val('unit').trim()||'개',kind=val('kind')==='level'?'level':kindForUnit(unit),quantity=Number(val('q')),level=Number(val('lv')),spare=Number(val('spare'));
+  if(!name)return invalid(r,'재료 이름을 입력하세요.');
+  if(!state.categories.includes(category)||!state.places.includes(place))return invalid(r,`${name}: 분류 및 장소를 확인하세요.`);
+  if(working.some(i=>norm(i.name)===norm(name)&&i.place===place))return invalid(r,`${name}: 같은 장소에 이미 있습니다. 선택을 해제하거나 장소를 변경하세요.`);
+  if(kind!=='level'&&(!val('q')||!Number.isFinite(quantity)||quantity<0||!v('q').checkValidity()))return invalid(r,`${name}: 수량을 확인하세요.`);
+  if(kind==='level'&&(!Number.isInteger(spare)||spare<0||!v('spare').checkValidity()))return invalid(r,`${name}: 여분은 0 이상의 정수로 입력하세요.`);
+  working.push({...base(name),category,place,kind,quantity:kind==='level'?1:quantity,unit,level,spare:kind==='level'?spare:0,staple:v('staple').checked});
  }
- function chunk(s){s=s.trim().replace(/^(?:그리고|그다음|또|오늘|어제|지금|우리집에|집에|장\s*보고\s*왔는데|장\s*봐\s*왔는데|장\s*봤는데|냉장고를\s*보니)\s*/g,'').trim();if(!s)return;let found=locateName(s,dict);let allAmounts=amounts(s);if(allAmounts.length===1){let first=allAmounts[0],head=s.slice(0,first.start).trim().replace(/(?:은|는|을|를|도)$/,'').trim();let exactHead=canonical.get(norm(head));if(head&&/^[가-힣A-Za-z][가-힣A-Za-z0-9 ]*$/.test(head)&&!/(?:있고|샀고|남았고|하고|이랑|그리고|\s랑\s)/.test(head)){let headMatches=found.filter(f=>f.start<first.start);if(exactHead){build(exactHead,s.slice(first.start),s);return;}if(headMatches.length<=1&&(!headMatches.length||headMatches[0].start>0||headMatches[0].end<head.length)){build(head,s.slice(first.start),s,true);return;}}}if(found.length){let pre=s.slice(0,found[0].start).trim();if(pre&&amounts(pre).length)chunk(pre);for(let j=0;j<found.length;j++){let f=found[j],end=found[j+1]?.start??s.length;let suffix=s.slice(f.end,end),qs=amounts(suffix);if(qs.length>1&&!/중|에서|빼고|포함|총/.test(suffix)){let middle=suffix.slice(qs[0].end,qs[1].start).trim();if(/^[가-힣a-zA-Z][가-힣a-zA-Z\s]*$/.test(middle)&&!/(?:먹|썼|남|추가|샀|있|넣|사용|정도|씩)/.test(middle)){build(canonical.get(norm(f.name))||f.name,suffix.slice(0,qs[0].end),s.slice(f.start,f.end+qs[0].end));chunk(suffix.slice(qs[0].end));continue;}}build(canonical.get(norm(f.name))||f.name,suffix,s.slice(f.start,end));}return;}
- let qs=amounts(s), cut=qs[0]?.start??s.search(/(?:은|는|이|가|도)?\s*(?:얼마\s*안|거의|반\s*정도|절반|넉넉|가득|부족|보통|다\s*(?:먹|썼)|미개봉|새\s*거|사야|필요해|있어|있고|있음|없어|소진|샀어|남았|소비기한|유통기한)/);if(cut<0)cut=s.length;let name=s.slice(0,cut).trim();if(!name||/^(?:있어|있고|샀고|샀어|추가|등록|그리고|넣었어|남았어|먹었어|장\s*봐\s*왔는데)$/.test(name))return;build(name,s.slice(cut),s,true);
- }
- // Plain text lists are processed as full names, preserving unknown names entered one per line/comma.
- if(forceNames){for(let n of nameListParts(text,canonical)){build(n,'',n,!canonical.has(norm(n)));flush();}}else{
- // Keep location scope across conjunctions; punctuation starts a new scope.
- for(let sentence of text.replace(/\r/g,'').split(/[,，;!?。\n]|\.(?!\d)/)){if(!sentence.trim())continue;currentPlace=null;let start=0;for(let m of sentence.matchAll(locRegex)){let before=sentence.slice(start,m.index);if(before.trim())process(before);flush();currentPlace=({냉장고:'냉장실',냉장:'냉장실',냉동:'냉동실',상온:'실온'})[m[1]]||m[1];start=m.index+m[0].length;}process(sentence.slice(start));flush();}}
- function process(s){for(let part of s.split(/(?:이랑|랑|하고|그리고|또)\s+|(?<=\d|개|팩|병|봉|캔|그램|단|통)(?:와|과)\s+|\s+(?=그리고\s|또\s)|(?<=샀고|있고|남았고|먹었고|썼고|넣었고)\s+/)){chunk(part);}}
- return rows.map(r=>{if(r.action==='empty')r.level=0;if(r.action==='level'&&r.level===null)r.level=levelOf(r.original);if(r.action==='spare'&&r.quantity===null)r.warning+=(r.warning?' ':'')+'미개봉 수량을 입력하세요.';if(['add','set','subtract'].includes(r.action)&&r.quantity===null)r.warning+=(r.warning?' ':'')+'수량을 입력하세요.';if(r.action==='add'&&r.kind==='level'&&r.quantity!=null&&!r.existing)r.level=4;return r});
+ if(!rows.length)return;
+ state={...state,items:working};
+ if(!save()){state=before;return;}
+ $('bulkDialog').close();render();toast(`${rows.length}개 재료를 저장했습니다.`);
+};
+// Searchable catalog; selections persist while searching/filtering, and no inventory changes until review save.
+let catalogSelected=new Set();
+function catalogVisible(){
+ const q=norm($('catalogSearch').value),cat=$('catalogCategory').value,only=$('catalogOnly').checked;
+ return [...catalog.values()].filter(e=>(!only||catalogSelected.has(norm(e.name)))&&(cat==='all'||e.category===cat)&&(!q||norm(e.name).includes(q)));
 }
-
-const actionsVoice=[['add','추가'],['set','현재 재고'],['subtract','차감'],['level','잔량 변경'],['empty','소진'],['spare','미개봉 여분 추가'],['shop','장보기 추가'],['expiry','소비기한 변경']];
-let voiceSession=null;
-function clearReview(){$('correctionLog').replaceChildren();$('correctionLog').hidden=true;$('review').replaceChildren();$('saveBulk').hidden=true;$('reviewSummary').textContent='';}
-function parseBulk(){if(voiceSession)return;let text=$('bulkText').value.trim();let corrected=correctInput(text,$('autoCorrect').checked);let force=$('listMode').value==='names'||($('listMode').value==='auto'&&looksLikeNameList(corrected.text));let rows=parseNatural(corrected.text,force);if(force)for(let r of rows){if(r.kind==='level'){r.action='level';r.level=2;r.warning+=(r.warning?' ':'')+'현재 잔량을 선택하세요.';}}let log=$('correctionLog');log.hidden=!corrected.changes.length;log.innerHTML=corrected.changes.length?'<strong>이름 보정 '+corrected.changes.length+'건</strong><p class="muted">변경 내용을 확인하세요. 자동 보정을 끄면 원래 이름을 사용합니다.</p>'+corrected.changes.map(c=>`<div class="correction-line"><s>${esc(c.from)}</s><span> → </span><b>${esc(c.to)}</b><small>${esc(c.reason)}</small></div>`).join(''):'';$('review').innerHTML=rows.map((r,j)=>`<div class="reviewrow voice-review"><div class="voice-row-head"><label class="check"><input data-include type="checkbox" checked> <strong>${esc(r.name)}</strong></label><span class="voice-badge">${esc(actionsVoice.find(a=>a[0]===r.action)?.[1]||'확인')}</span></div>${corrected.changes.some(c=>norm(c.to)===norm(r.name))?`<div class="candidate-list"><small>이름 보정: ${esc(corrected.changes.find(c=>norm(c.to)===norm(r.name)).from)} → ${esc(r.name)}</small><button type="button" data-candidate="${esc(corrected.changes.find(c=>norm(c.to)===norm(r.name)).from)}">원래 이름 사용</button></div>`:''}<div class="meta">${esc(r.category)} · ${esc(r.place||'장소 확인')} · ${esc(r.quantity==null?(r.level==null?'수량 확인':levels[r.level]):r.quantity+r.unit)}</div>${r.warning?`<p class="voice-warning">${esc(r.warning)}</p>`:''}${r.suggestions?.length?`<div class="candidate-list"><small>비슷한 재료:</small>${r.suggestions.map(n=>`<button type="button" data-candidate="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}<details ${force||r.warning||r.quantity===null&&['add','set','subtract','spare'].includes(r.action)?'open':''}><summary>재료 설정 · 수정</summary><div class="two"><label>재료 이름<input data-name value="${esc(r.name)}"></label><label>동작<select data-action>${actionsVoice.map(([k,v])=>`<option value="${k}" ${r.action===k?'selected':''}>${v}</option>`).join('')}</select></label></div><div class="two" data-location><label>분류<select data-category>${options(state.categories)}</select></label><label>장소<select data-place><option value="">장소 확인</option>${options(state.places)}</select></label></div><label data-kindwrap>관리 방식<select data-kind><option value="count">수량</option><option value="weight">중량</option><option value="level">잔량</option></select></label><div class="two" data-qwrap><label>수량<input data-q type="number" inputmode="decimal" min="0" step="any" value="${r.quantity??''}"></label><label data-uwrap>단위<input data-unit value="${esc(r.unit)}"></label></div><label data-lwrap>잔량<select data-lv>${levels.map((l,k)=>`<option value="${k}">${l}</option>`).join('')}</select></label><label data-datewrap>소비기한<input data-date type="date" value="${esc(r.date||'')}"></label>${r.warning?.includes('사전에 없는')||r.suggestions?.length||corrected.changes.some(c=>norm(c.to)===norm(r.name))?'<label class="check"><input type="checkbox" data-learn> 이 이름 보정을 다음에도 기억</label>':''}</details></div>`).join('');
- [...$('review').children].forEach((el,j)=>{let r=rows[j],v=k=>el.querySelector(`[data-${k}]`);el.dataset.originalName=corrected.changes.find(c=>norm(c.to)===norm(r.name))?.from||r.name;for(let [k,x] of [['category',r.category],['place',r.place],['kind',r.kind],['lv',r.level??4]])v(k).value=x;const update=()=>{let a=v('action').value,k=v('kind');if(a==='level'||a==='spare')k.value='level';v('location').hidden=a==='shop';v('kindwrap').hidden=['shop','empty','expiry','level','spare'].includes(a);v('qwrap').hidden=!['add','set','subtract','spare'].includes(a);v('uwrap').hidden=a==='spare'||k.value==='level';v('lwrap').hidden=!(a==='level'||k.value==='level'&&a==='add');v('datewrap').hidden=a!=='expiry';el.querySelector('.voice-badge').textContent=actionsVoice.find(x=>x[0]===a)[1];el.querySelector('.voice-row-head strong').textContent=v('name').value||'이름 확인';el.querySelector('.meta').textContent=[v('category').value,v('place').value||'장소 확인',a==='level'?levels[+v('lv').value]:a==='expiry'?v('date').value||'날짜 확인':a==='empty'?'소진':a==='shop'?'장보기':v('q').value?v('q').value+(a==='spare'||k.value==='level'?'개':v('unit').value):'수량 확인'].join(' · ');};function applyName(){let name=v('name').value.trim();if(!name)return;let matches=state.items.filter(i=>norm(i.name)===norm(name)),ex=matches.length===1?matches[0]:null,g=ex||guess(name);v('category').value=g.category;v('place').value=matches.length>1?'':g.place;if(v('action').value!=='level'&&v('action').value!=='spare'){v('kind').value=ex?.kind||(['g','kg','ml','L'].includes(v('unit').value)?'weight':g.kind);if(ex&&r.quantity===null)v('unit').value=ex.unit;}update();}v('name').addEventListener('change',applyName);el.querySelectorAll('[data-candidate]').forEach(b=>b.onclick=()=>{v('name').value=b.dataset.candidate;applyName();el.querySelector('details').open=true;});el.addEventListener('input',update);el.addEventListener('change',()=>{update();reviewSummary()});update();});
- $('saveBulk').hidden=!rows.length;reviewSummary();if(!rows.length)toast('등록할 내용을 입력하세요.');}
-function reviewSummary(){let all=[...$('review').children],selected=all.filter(r=>r.querySelector('[data-include]').checked);$('reviewSummary').textContent=all.length?`${all.length}개 인식 · ${selected.length}개 선택 · 저장 전 확인하세요.`:'';$('saveBulk').disabled=!selected.length;$('saveBulk').textContent=`선택한 ${selected.length}개 재료 저장`;}
-$('voice').onclick=()=>{$('bulkText').value='';$('listMode').value='auto';clearReview();$('micStatus').textContent=speechState==='ready'?'음성 입력 준비 완료':'';$('bulkDialog').showModal();speechControls()};$('parse').onclick=parseBulk;$('bulkText').oninput=clearReview;$('autoCorrect').onchange=()=>{if(!voiceSession&&$('bulkText').value.trim())parseBulk()};$('listMode').onchange=()=>{if(!voiceSession&&$('bulkText').value.trim())parseBulk()};
-$('saveBulk').onclick=()=>{if(voiceSession||!$('bulkDialog').open)return;let rows=[...$('review').children].filter(r=>r.querySelector('[data-include]').checked);let changes=[],working=JSON.parse(JSON.stringify(state.items)),shopping=JSON.parse(JSON.stringify(state.shopping));function invalid(r,msg){r.querySelector('details').open=true;r.scrollIntoView({block:'nearest'});toast(msg);return false;}
- for(let r of rows){let val=k=>r.querySelector(`[data-${k}]`).value,name=val('name').trim(),action=val('action'),kind=val('kind'),quantity=Number(val('q')),unit=val('unit').trim()||'개',place=val('place'),category=val('category'),level=+val('lv'),date=val('date');if(!name)return invalid(r,'재료 이름을 입력하세요.');if(action==='shop'){let found=working.filter(i=>norm(i.name)===norm(name));if(!shopping.some(s=>norm(s.name)===norm(name)))shopping.push({id:id(),name,itemId:found.length===1?found[0].id:null,checked:false});changes.push(name);continue;}
- if(!place||!state.places.includes(place))return invalid(r,`${name}: 보관 장소를 선택하세요.`);
- if(['add','set','subtract','spare'].includes(action)&&(!val('q')||!Number.isFinite(quantity)||quantity<0||quantity===0&&action!=='set'))return invalid(r,`${name}: 수량을 확인하세요.`);
- let matches=working.filter(i=>norm(i.name)===norm(name)&&i.place===place);if(matches.length>1)return invalid(r,`${name}: 같은 장소의 중복 재료는 직접 수정하세요.`);let i=matches[0],isNew=!i;
- if(!i){if(['subtract','expiry','empty'].includes(action))return invalid(r,`${name}: 기존 재료를 찾을 수 없습니다. 이름과 장소를 확인하세요.`);i={...base(name),category,place,kind,unit,quantity:0,level:0};working.push(i);}
- if(action==='expiry'){if(!date)return invalid(r,`${name}: 소비기한을 입력하세요.`);i.expiry=date;}
- else if(action==='empty'){if(i.kind==='level'){i.level=0;}else i.quantity=0;}
- else if(action==='level'){if(i.kind!=='level')return invalid(r,`${name}: 기존 수량형 재료입니다. 현재 재고로 수정하세요.`);i.level=level;}
- else if(action==='spare'){if(i.kind!=='level'||!Number.isInteger(quantity))return invalid(r,`${name}: 잔량형 여분은 정수로 입력하세요.`);i.spare+=quantity;}
- else if(i.kind!==kind)return invalid(r,`${name}: 기존 관리 방식과 다릅니다. 기존 재료에 맞춰 수정하세요.`);
- else if(kind==='level'){if(!Number.isInteger(quantity)||action!=='add')return invalid(r,`${name}: 잔량 또는 미개봉 여분 동작을 선택하세요.`);if(isNew){i.level=level;i.spare=Math.max(0,quantity-1);}else i.spare+=quantity;}
- else{if(i.unit!==unit){if(i.unit==='g'&&unit==='kg'||i.unit==='ml'&&unit==='L')quantity*=1000;else if(i.unit==='kg'&&unit==='g'||i.unit==='L'&&unit==='ml')quantity/=1000;else return invalid(r,`${name}: 기존 단위 ${i.unit}와 다릅니다.`);}if(action==='subtract'&&quantity>i.quantity)return invalid(r,`${name}: 보유 수량보다 많이 차감할 수 없습니다.`);i.quantity=Math.round((action==='set'?quantity:i.quantity+(action==='subtract'?-quantity:quantity))*1000)/1000;}
- i.category=category;changes.push(name);
- }if(!changes.length){toast('적용할 항목을 선택하세요.');return}let next={...state,items:working,shopping};const priorState=state,priorLearned=new Map(learnedNames);state=next;for(let r of rows){let original=norm(r.dataset.originalName||''),name=r.querySelector('[data-name]').value.trim();if(r.querySelector('[data-learn]')?.checked&&original&&norm(name)!==original&&original.length<=80&&name.length<=80)learnedNames.set(original,name);}if(!save()){state=priorState;learnedNames=priorLearned;return;}$('bulkDialog').close();render();toast(`${changes.length}개 항목을 반영했습니다.`);};
-const micIdle=$('mic').innerHTML;
-// Continuous input: MediaRecorder collects a single uninterrupted segment.
-// Transcription runs in a separate worker with a pinned multilingual model.
-let legacyOnce=false, speechWorker=null, speechWorkerURL=null, speechState='idle', speechTimeout=null, speechMode='';
-const speechError=e=>String(e?.message||e||'알 수 없는 오류').replace(/https?:\/\/[^\s]+/g,'[외부 주소]').slice(0,200);
-function speechStatus(text){$('micStatus').textContent=text;}
-function speechControls(){const running=!!voiceSession;$('prepareSpeech').disabled=running||speechState==='loading';$('prepareSpeech').hidden=speechState==='ready'||running;$('cancelSpeechPrep').hidden=speechState!=='loading';$('legacyMic').disabled=speechState==='loading';$('mic').disabled=!running&&speechState!=='ready';$('speechProgress').hidden=speechState!=='loading';}
-function releaseSpeech(){clearTimeout(speechTimeout);speechWorker?.terminate();if(speechWorkerURL)URL.revokeObjectURL(speechWorkerURL);speechWorker=null;speechWorkerURL=null;speechState='idle';$('speechProgress').hidden=true;speechControls();}
-function armSpeechTimeout(ms,notice){clearTimeout(speechTimeout);speechTimeout=setTimeout(()=>{const s=voiceSession;releaseSpeech();if(s)localVoiceError(s,notice);else speechStatus(notice);},ms);}
-async function prepareSpeech(){if(speechState==='ready'||speechState==='loading'||voiceSession)return;speechState='loading';speechControls();$('speechProgress').removeAttribute('value');speechStatus('음성 모델 준비 중 · 인터넷 연결 필요');
- try{if(!window.Worker||!window.WebAssembly)throw Error('이 기기는 음성 변환 엔진을 지원하지 않습니다.');
- const source=`let model; self.onmessage=async e=>{try{if(e.data.type==='prepare'){self.postMessage({type:'phase',message:'음성 엔진 불러오는 중…'});const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');env.allowLocalModels=false;env.useBrowserCache=true;if(env.backends?.onnx?.wasm){env.backends.onnx.wasm.numThreads=1;env.backends.onnx.wasm.proxy=false;}model=await pipeline('automatic-speech-recognition','onnx-community/whisper-tiny',{revision:'ff4177021cc41f7db950912b73ea4fdf7d01d8e7',device:'wasm',dtype:'q8',progress_callback:p=>{if(p.status==='progress'&&Number.isFinite(p.progress))self.postMessage({type:'progress',percent:Math.round(p.progress),file:String(p.file||'').split('/').pop(),loaded:p.loaded,total:p.total});else if(p.status==='initiate')self.postMessage({type:'phase',message:'음성 모델 파일 준비 중…'});}});self.postMessage({type:'ready'});}else if(e.data.type==='transcribe'){if(!model)throw Error('모델 미준비');const result=await model(new Float32Array(e.data.pcm),{language:'korean',task:'transcribe',chunk_length_s:30,stride_length_s:5});self.postMessage({type:'done',text:String(result.text||'')});}}catch(e){self.postMessage({type:'error',message:String(e?.message||e)});}};`;
- speechWorkerURL=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));const worker=new Worker(speechWorkerURL,{type:'module'});speechWorker=worker;
- const fail=message=>{if(speechWorker!==worker)return;const s=voiceSession;releaseSpeech();if(s)localVoiceError(s,message);else speechStatus(message);};
- worker.onerror=e=>fail('음성 엔진 실행 실패: '+speechError(e.message));worker.onmessage=e=>{if(speechWorker!==worker)return;const d=e.data;if(d.type==='phase'){speechStatus(d.message);armSpeechTimeout(90000,'음성 모델 응답 시간 초과. 연결을 확인하고 다시 준비하세요.');}else if(d.type==='progress'){const n=Math.max(0,Math.min(100,d.percent));$('speechProgress').value=n;speechStatus('모델 파일 다운로드 · '+n+'%'+(d.total>0?' ('+(d.loaded/1048576).toFixed(1)+' / '+(d.total/1048576).toFixed(1)+' MB)':'')+(d.file?' · '+d.file:''));armSpeechTimeout(90000,'모델 다운로드가 중단되었습니다. 다시 준비하세요.');}else if(d.type==='ready'){clearTimeout(speechTimeout);speechState='ready';speechStatus('음성 입력 준비 완료');speechControls();}else if(d.type==='done'){const s=voiceSession;if(!s?.localVoice||!s.stopping)return;clearTimeout(speechTimeout);s.text=String(d.text||'').trim();if(!s.text){localVoiceError(s,'변환된 음성이 없습니다.');return;}finishVoice(s,'음성 변환 완료. 식재료 목록을 확인하세요.');}else if(d.type==='error')fail('음성 처리 실패: '+speechError(d.message));};
- armSpeechTimeout(90000,'음성 모델 연결 시간 초과. 인터넷 연결을 확인하세요.');worker.postMessage({type:'prepare'});
- }catch(e){releaseSpeech();speechStatus('음성 모델 준비 실패: '+speechError(e));}
+function catalogCount(){const n=catalogSelected.size;$('catalogCount').textContent=`${n}개 선택`;$('catalogReview').disabled=!n;$('catalogReview').textContent=`${n}개 확인하기`;}
+function renderCatalog(){
+ const visible=catalogVisible();$('catalogItems').innerHTML=visible.length?cats.map(c=>{const list=visible.filter(e=>e.category===c);if(!list.length)return '';return `<section class="catalog-section"><h3>${esc(c)}</h3><div class="catalog-grid">${list.map(e=>`<label class="catalog-card"><input type="checkbox" data-entry="${esc(norm(e.name))}" ${catalogSelected.has(norm(e.name))?'checked':''}><span><strong>${esc(e.name)}</strong><small>${esc(e.place)} · ${e.kind==='level'?'잔량':esc(e.unit)}</small></span></label>`).join('')}</div></section>`}).join(''):'<p class="muted">표시할 재료가 없습니다.</p>';catalogCount();
 }
-$('prepareSpeech').onclick=prepareSpeech;$('cancelSpeechPrep').onclick=()=>{releaseSpeech();speechStatus('모델 준비를 취소했습니다.');};
-function cleanupLocalVoice(s){if(!s?.localVoice)return;clearTimeout(s.localTimeout);if(s.media&&s.media.state!=='inactive'){try{s.media.stop()}catch{}}if(s.stream){for(const t of s.stream.getTracks())t.stop();s.stream=null;}if(s.audioContext){void s.audioContext.close().catch(()=>{});s.audioContext=null;}if(s.captureBridge){Promise.resolve(s.captureBridge.cancelLocalCapture({session:s.id})).catch(()=>{});s.captureBridge=null;}s.chunks=[];}
-function localVoiceError(s,message){if(voiceSession!==s)return;s.stopping=false;cleanupLocalVoice(s);failVoice(s,message);}
-function sendPCM(s,pcm){if(voiceSession!==s)return;if(!speechWorker||speechState!=='ready')throw Error('음성 모델을 다시 준비하세요.');let power=0;for(let i=0;i<pcm.length;i++)power+=pcm[i]*pcm[i];if(!pcm.length||Math.sqrt(power/pcm.length)<0.001)throw Error('입력된 음성이 없거나 너무 작습니다.');speechStatus('음성 변환 중…');armSpeechTimeout(300000,'변환 시간이 초과되었습니다. 짧게 입력하거나 기존 음성 입력을 사용하세요.');speechWorker.postMessage({type:'transcribe',pcm:pcm.buffer},[pcm.buffer]);}
-async function transcribeLocal(s){if(voiceSession!==s||!s.stopping)return;try{if(s.stream){for(const t of s.stream.getTracks())t.stop();s.stream=null;}const blob=new Blob(s.chunks,{type:s.media?.mimeType||'audio/webm'});s.chunks=[];if(!blob.size)throw Error('입력된 음성이 없습니다.');speechStatus('음성 변환 준비 중…');const AC=window.AudioContext||window.webkitAudioContext,OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC||!OC)throw Error('음성 변환을 지원하지 않는 기기입니다.');const ac=new AC();s.audioContext=ac;const decoded=await ac.decodeAudioData(await blob.arrayBuffer());if(voiceSession!==s)return;const offline=new OC(1,Math.max(1,Math.ceil(Math.min(122,decoded.duration)*16000)),16000);const source=offline.createBufferSource();source.buffer=decoded;source.connect(offline.destination);source.start();const rendered=await offline.startRendering();if(voiceSession!==s)return;const pcm=new Float32Array(rendered.getChannelData(0));await ac.close().catch(()=>{});s.audioContext=null;clearTimeout(s.localTimeout);sendPCM(s,pcm);}catch(e){localVoiceError(s,speechError(e));}}
-async function startLocalVoice(s){s.localVoice=true;s.chunks=[];s.localTimeout=setTimeout(()=>localVoiceError(s,'마이크 연결 시간 초과. 기존 음성 입력 또는 새 APK를 사용하세요.'),12000);try{
- if(nativeApp){const bridge=getNativeBridge();if(bridge){let support=false;try{support=(await bridge.localCaptureInfo()).supported===true;}catch{}if(voiceSession!==s)return;if(support){s.captureBridge=bridge;await bridge.startLocalCapture({session:s.id});if(voiceSession!==s){await bridge.cancelLocalCapture({session:s.id});return;}clearTimeout(s.localTimeout);voiceUI(true);startVoiceClock(s);speechStatus('음성 입력 중');return;}}}
- if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('연속 음성 입력을 지원하지 않습니다. 기존 음성 입력을 사용하세요.');
- const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true},video:false});if(voiceSession!==s){stream.getTracks().forEach(t=>t.stop());return;}s.stream=stream;const mime=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(m=>MediaRecorder.isTypeSupported?.(m));s.media=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
- s.media.ondataavailable=e=>{if(voiceSession===s&&e.data.size)s.chunks.push(e.data);};s.media.onstop=()=>{if(voiceSession!==s)return;if(!s.stopping){localVoiceError(s,'음성 입력이 중단되었습니다.');return;}void transcribeLocal(s);};s.media.onerror=()=>localVoiceError(s,'마이크 입력 실패.');for(const track of stream.getAudioTracks())track.addEventListener('ended',()=>{if(voiceSession===s&&!s.stopping)localVoiceError(s,'마이크 연결이 끊어졌습니다.');});s.media.start(1000);clearTimeout(s.localTimeout);voiceUI(true);startVoiceClock(s);speechStatus('음성 입력 중');
- }catch(e){localVoiceError(s,e?.name==='NotAllowedError'?'마이크 접근이 거부되었습니다. 기존 음성 입력을 사용하거나 새 APK를 설치하세요.':speechError(e));}}
-async function stopLocalVoice(s){s.localTimeout=setTimeout(()=>localVoiceError(s,'음성 수집 또는 변환 준비 시간 초과.'),30000);try{if(s.captureBridge){const result=await s.captureBridge.stopLocalCapture({session:s.id});if(voiceSession!==s)return;s.captureBridge=null;const bytes=atob(result.pcm||'');if(!bytes.length||bytes.length%2||bytes.length>3904000)throw Error('음성 데이터 형식 오류');const pcm=new Float32Array(bytes.length/2);for(let i=0;i<pcm.length;i++){const n=bytes.charCodeAt(i*2)|(bytes.charCodeAt(i*2+1)<<8);pcm[i]=(n>=32768?n-65536:n)/32768;}clearTimeout(s.localTimeout);sendPCM(s,pcm);return;}if(!s.media||s.media.state==='inactive')throw Error('마이크 입력이 종료되었습니다.');s.media.stop();}catch(e){localVoiceError(s,speechError(e));}}
-function startVoiceClock(s){const clock=$('voiceClock');clock.hidden=false;const start=Date.now();const update=()=>{if(voiceSession!==s)return;const elapsed=Math.min(120,Math.floor((Date.now()-start)/1000));clock.textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0')+' / 02:00';if(elapsed>=120&&!s.stopping&&!$('mic').disabled)$('mic').click();};update();s.clock=setInterval(update,250);}
-function stopVoiceClock(s){clearInterval(s.clock);$('voiceClock').hidden=true;}
-function voiceUI(active,stopping=false){$('mic').disabled=stopping||(!active&&speechState!=='ready');$('mic').innerHTML=active?(stopping?'변환 중…':'■ 입력 완료'):micIdle;$('mic').classList.toggle('recording',active);$('bulkText').readOnly=active;$('parse').disabled=active;$('autoCorrect').disabled=active;$('listMode').disabled=active;$('cancelVoice').hidden=!active;$('legacyMic').hidden=active;$('localSpeechNote').hidden=active;speechControls();if(active)$('mic').disabled=stopping;}
-function combined(s){return [s.prefix,s.text,s.partial].filter(Boolean).join(' ');}
-function voiceDisplay(s){if(voiceSession===s)$('bulkText').value=combined(s);}
-function finishVoice(s,notice=''){if(voiceSession!==s)return;clearTimeout(s.timer);clearTimeout(s.stopTimer);stopVoiceClock(s);cleanupLocalVoice(s);s.partial='';voiceDisplay(s);voiceSession=null;voiceUI(false);$('micStatus').textContent=notice||'입력 내용을 확인하세요.';if(s.stopping&&$('bulkText').value.trim())parseBulk();else if($('bulkText').value.trim())$('micStatus').textContent+=' 내용을 확인한 후 목록을 만드세요.';}
-function cancelVoice(){let s=voiceSession;if(!s)return;if(s.localVoice&&s.stopping)releaseSpeech();voiceSession=null;clearTimeout(s.timer);clearTimeout(s.stopTimer);stopVoiceClock(s);cleanupLocalVoice(s);if(s.bridge)Promise.resolve(s.bridge.cancelSpeech({session:s.id})).catch(()=>{});if(s.rec)try{s.rec.abort()}catch{};$('bulkText').value=s.prefix;voiceUI(false);$('micStatus').textContent='입력을 취소했습니다.';}
-function failVoice(s,message){if(voiceSession!==s)return;if(s.bridge)Promise.resolve(s.bridge.cancelSpeech({session:s.id})).catch(()=>{});if(s.rec)try{s.rec.abort()}catch{};s.text=[s.text,s.partial].filter(Boolean).join(' ');s.partial='';finishVoice(s,message);}
-async function pollNative(s){if(voiceSession!==s||s.polling)return;clearTimeout(s.timer);s.polling=true;try{let data=await s.bridge.speechState();if(voiceSession!==s)return;if(data.session!==s.id)throw Error('음성 세션이 종료됐어요.');s.text=data.text||'';s.partial=data.partial||'';voiceDisplay(s);$('micStatus').textContent=data.notice|| (s.stopping?'변환 중…':'음성 입력 중');if(!data.active){s.text=[s.text,s.partial].filter(Boolean).join(' ');finishVoice(s,data.notice);return}s.timer=setTimeout(()=>pollNative(s),250);}catch(e){failVoice(s,e?.message||'음성인식 서비스 연결 실패');}finally{s.polling=false;}}
-function webRound(s){if(voiceSession!==s||s.stopping)return;try{let R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)throw Error('이 브라우저는 음성인식을 지원하지 않습니다. 키보드 마이크를 사용하세요.');let r=new R();s.rec=r;r.lang='ko-KR';r.continuous=true;r.interimResults=true;r.maxAlternatives=1;let finalized='',pending='',fatal='';r.onstart=()=>{if(voiceSession===s)$('micStatus').textContent='음성 입력 중';};r.onresult=e=>{if(voiceSession!==s||s.rec!==r)return;finalized='';pending='';for(let x of Array.from(e.results)){if(x.isFinal)finalized+=' '+x[0].transcript;else pending+=' '+x[0].transcript;}s.partial=[finalized.trim(),pending.trim()].filter(Boolean).join(' ');voiceDisplay(s);};r.onerror=e=>{if(!['no-speech','aborted'].includes(e.error)){fatal='음성 인식 실패 ('+e.error+'). 마이크 권한 및 인터넷 연결을 확인하세요.';}};r.onend=()=>{if(voiceSession!==s||s.rec!==r)return;s.text=[s.text,s.partial].filter(Boolean).join(' ');s.partial='';s.rec=null;if(fatal||s.stopping){finishVoice(s,fatal);return}s.timer=setTimeout(()=>webRound(s),350);};r.start();}catch(e){failVoice(s,e.message);}}
-$('mic').onclick=async()=>{let s=voiceSession;if(s){if(s.stopping)return;s.stopping=true;voiceUI(true,true);clearTimeout(s.timer);if(s.localVoice){stopLocalVoice(s);return;}if(s.bridge){try{await s.bridge.stopSpeech({session:s.id});if(voiceSession===s)pollNative(s);}catch(e){failVoice(s,e.message);}}else{try{if(s.rec)s.rec.stop();else finishVoice(s);}catch(e){failVoice(s,e.message);}s.stopTimer=setTimeout(()=>{if(voiceSession===s){try{s.rec?.abort()}catch{};s.text=[s.text,s.partial].filter(Boolean).join(' ');finishVoice(s,'마지막 자막을 확인하세요.');}},5000);}return;}
- $('listMode').value='auto';clearReview();s={id:id(),prefix:$('bulkText').value.trim(),text:'',partial:'',stopping:false};voiceSession=s;voiceUI(true,true);$('micStatus').textContent='마이크 연결 중…';if(!legacyOnce){if(speechState!=='ready'){voiceSession=null;voiceUI(false);speechStatus('음성 모델을 먼저 준비하세요.');return;}await startLocalVoice(s);return;}legacyOnce=false;if(nativeApp){try{let b=getNativeBridge();if(!b||typeof b.startSpeech!=='function')throw Error('새 음성 모듈이 없습니다. APK를 다시 생성하세요.');s.bridge=b;await b.startSpeech({session:s.id});if(voiceSession!==s){await b.cancelSpeech({session:s.id});return}voiceUI(true);startVoiceClock(s);pollNative(s);}catch(e){failVoice(s,e?.message||'마이크를 연결하지 못했어요.');}}else{voiceUI(true);startVoiceClock(s);webRound(s);}};
-$('legacyMic').onclick=()=>{if(voiceSession)return;legacyOnce=true;void $('mic').onclick();};
-document.addEventListener('visibilitychange',()=>{const v=voiceSession;if(document.hidden&&v?.localVoice&&!v.stopping){if(v.captureBridge)cancelVoice();else if(v.media?.state==='recording'&&!$('mic').disabled)$('mic').click();else cancelVoice();}});
-$('resetCorrections').onclick=()=>{if(confirm('기억한 이름 보정만 지울까요? 식재료 데이터는 그대로 유지됩니다.')){learnedNames.clear();if(save())toast('이름 보정 기록을 초기화했습니다.');}};$('cancelVoice').onclick=cancelVoice;$('bulkDialog').addEventListener('close',()=>{cancelVoice();releaseSpeech();});speechControls();
+function openCatalog(preset=false){
+ catalogSelected=new Set(preset?basicNames.map(norm).filter(n=>catalog.has(n)&&!state.items.some(i=>norm(i.name)===n)):[]);
+ $('catalogTitle').textContent=preset?'기본 식재료 선택':'식재료 도서관';$('catalogSearch').value='';$('catalogCategory').innerHTML=options(cats,true,'전체 분류');$('catalogOnly').checked=preset;renderCatalog();$('catalogDialog').showModal();
+}
+$('startPreset').onclick=()=>openCatalog(true);$('startManual').onclick=()=>openBulk();$('catalogOpen').onclick=()=>openCatalog(false);
+$('bulkCatalog').onclick=()=>{if($('bulkText').value.trim()&&!confirm('입력한 내용을 지우고 도서관을 열까요?'))return;$('bulkDialog').close();openCatalog(false);};
+$('catalogSearch').oninput=()=>{if($('catalogSearch').value.trim())$('catalogOnly').checked=false;renderCatalog();};$('catalogCategory').onchange=renderCatalog;$('catalogOnly').onchange=renderCatalog;
+$('catalogItems').onchange=e=>{const key=e.target.dataset.entry;if(!key)return;if(e.target.checked)catalogSelected.add(key);else catalogSelected.delete(key);catalogCount();if($('catalogOnly').checked)renderCatalog()};
+$('catalogAll').onclick=()=>{for(const e of catalogVisible())catalogSelected.add(norm(e.name));renderCatalog()};
+$('catalogNone').onclick=()=>{for(const e of catalogVisible())catalogSelected.delete(norm(e.name));renderCatalog()};
+$('catalogReview').onclick=()=>{const names=[...catalogSelected].map(k=>catalog.get(k)?.name).filter(Boolean);if(!names.length)return;if(names.length>500){toast('한 번에 500개까지 선택할 수 있습니다.');return;}$('catalogDialog').close();openBulk(names.join('\n'));parseBulk();};
 
 function download(data,name,type){let b=data instanceof Blob?data:new Blob([data],{type});let u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
 const headers=['분류','재료명','보관 장소','재고','상태','미개봉 여분','소비기한','개봉일','상시 구비','메모'];const row=i=>[i.category,i.name,i.place,i.kind==='level'?levels[i.level]:amount(i),empty(i)?'소진':low(i)?'부족':'정상',i.kind==='level'?i.spare:'',i.expiry,i.opened,i.staple?'예':'아니오',i.memo];function outputItems(){let c=$('outCategory').value,p=$('outPlace').value;return state.items.filter(i=>(c==='all'||i.category===c)&&(p==='all'||i.place===p)).sort((a,b)=>state.categories.indexOf(a.category)-state.categories.indexOf(b.category)||a.name.localeCompare(b.name,'ko'))}const shopHeaders=['구매 확인','식재료','구매 수량','메모'];const shopRows=()=>state.shopping.map(s=>[s.checked?'☑':'□',s.name,'','']);
 function exportExcel(quick=false){let a=quick?state.items:outputItems();download(makeXlsx([{name:'전체 재고',rows:[headers,...a.map(row)]},{name:'부족 재고',rows:[headers,...a.filter(low).map(row)]},{name:'장보기 목록',rows:[shopHeaders,...shopRows()]}]),`우리집_식재료_${today()}.xlsx`,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');toast('엑셀 파일을 생성했습니다.')}
 $('export').onclick=()=>{if(!nativeApp)exportExcel()};$('print').onclick=()=>{let m=$('outMode').value,a=outputItems();let title=m==='shop'?'장보기 목록':m==='low'?'부족 재고':'전체 재고';let h=m==='shop'?shopHeaders:headers.slice(0,7),rows=m==='shop'?shopRows():(m==='low'?a.filter(low):a).map(i=>row(i).slice(0,7));$('printArea').innerHTML=`<h2>우리집 식재료 · ${title}</h2><p>${today()} · ${rows.length}개 항목</p><table><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;window.print()};
 $('backup').onclick=async()=>{let data=JSON.stringify(state,null,2),name=`우리집_식재료_백업_${today()}.json`;if(!nativeApp){download(data,name,'application/json');return}const nativeBridge=getNativeBridge();if(!nativeBridge||typeof nativeBridge.saveBackup!=='function'){toast('앱 백업 모듈을 찾을 수 없습니다.');return}try{await nativeBridge.saveBackup({data,name});toast('백업을 저장했습니다.')}catch(e){toast(e?.message||'백업 저장 실패')}};$('restore').onclick=()=>$('backupFile').click();$('backupFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let next=validate(JSON.parse(await f.text()));if(confirm(`재료 ${next.items.length}개와 장보기 ${next.shopping.length}개를 복원할까요? 현재 계정 데이터가 교체되고 다른 기기에도 반영됩니다.`)){state=next;commit('복원했습니다.')}}catch(e){toast('백업 파일이 올바르지 않습니다.')}e.target.value=''};
-$('clear').onclick=()=>{if(confirm('이 계정의 재료와 장보기 목록을 모두 삭제할까요? 다른 기기에도 반영됩니다. 먼저 백업을 권장합니다.')){state.items=[];state.shopping=[];commit('초기화했습니다.')}};$('sample').onclick=()=>{let examples=[['양파',4,'개'],['계란',8,'개'],['닭가슴살',3,'팩'],['진간장',3,'level'],['고춧가루',1,'level'],['마요네즈',2,'level'],['냉동만두',0,'팩']];for(let [n,q,u] of examples){if(state.items.some(i=>norm(i.name)===norm(n)))continue;let i=base(n);if(u==='level'){i.kind='level';i.level=q}else{i.kind='count';i.quantity=q;i.unit=u}state.items.push(i)}commit('예시 재료를 추가했습니다.')};
+$('clear').onclick=()=>{if(confirm('이 계정의 재료와 장보기 목록을 모두 삭제할까요? 다른 기기에도 반영됩니다. 먼저 백업을 권장합니다.')){state.items=[];state.shopping=[];commit('초기화했습니다.')}};
 let installEvent;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('install').hidden=false});$('install').onclick=async()=>{if(installEvent){await installEvent.prompt();installEvent=null;$('install').hidden=true}};window.addEventListener('appinstalled',()=>{$('install').hidden=true});render();
 window.PantryCloud.init({fresh,validate,get:()=>({state,corrections:[...learnedNames].slice(-500)}),set:next=>{state=validate(next.state);learnedNames=new Map(next.corrections.slice(-500));render();},clear:()=>{state=fresh();learnedNames.clear();$('search').value='';$('statusFilter').value='all';$('categoryFilter').value='all';$('placeFilter').value='all';tab('inventory');render();}}).catch(e=>{console.error(e);$('authMessage').textContent='로그인 화면 초기화 실패. 새로고침해 주세요.';});
 
-// Pantry v1.3.3: Android hardware back routing. Native code handles the IME first.
+// Pantry v1.4.0: Android hardware back routing. Native code handles the IME first.
 (function(){
   const stack=[], initial=new WeakMap();
   function snapshot(d){
@@ -230,13 +289,11 @@ window.PantryCloud.init({fresh,validate,get:()=>({state,corrections:[...learnedN
     const d=stack.slice().reverse().find(x=>x.open)||open[open.length-1];
     if(d){
       if(d.dataset.busy==='true'){toast('처리 중입니다. 완료 후 다시 시도하세요.');return 'handled';}
-      const activeVoice=d.id==='bulkDialog'&&!!voiceSession;
-      const preparing=d.id==='bulkDialog'&&speechState==='loading';
       const recoveryCode=(d.id==='codeDialog'&&$('codeValue').textContent.trim())||(d.id==='adminActionDialog'&&$('adminCodeValue').textContent.trim());
       const changed=initial.has(d)&&initial.get(d)!==snapshot(d);
-      let warning=activeVoice?'음성 입력을 취소하고 창을 닫을까요?':preparing?'음성 모델 준비를 취소하고 창을 닫을까요?':recoveryCode?'복구 코드를 다시 볼 수 없습니다. 코드를 보관했나요?':changed?'입력한 내용을 저장하지 않고 닫을까요?':'';
+      let warning=recoveryCode?'복구 코드를 다시 볼 수 없습니다. 코드를 보관했나요?':changed?'입력한 내용을 저장하지 않고 닫을까요?':'';
       if(warning&&!window.confirm(warning))return 'handled';
-      // Existing bulkDialog close listener cancels capture and releases the worker.
+
       d.close();return 'handled';
     }
     if(!$('authScreen').hidden){
